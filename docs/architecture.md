@@ -8,7 +8,7 @@ The technology stack is not chosen. This document holds the constraints that the
 - A server that stores the rocks, so that every device shows the same sky.
 - One user.
 
-Offline use is not required. Back-dating covers evenings without a connection.
+Offline use is not required, since back-dating covers evenings without a connection. An unsaved rock is still kept on the device until the server confirms it.
 
 ## Data
 
@@ -16,8 +16,9 @@ The stored truth is the list of rocks and their properties, as listed in [Produc
 
 - Drawings are stored as strokes plus a fill setting, not as images. They stay sharp at any zoom and can be restyled later.
 - Generated shapes are stored in the same form as drawn ones, so they do not change when the generator does.
-- The slot is stored with the rock, because it cannot be derived from the date.
-- The date is a calendar date, assigned using the 04:00 boundary.
+- The slot is stored with the rock, because it cannot be derived from the date. The server allocates it atomically.
+- The date is a calendar date. The device works it out from its own clock and the 04:00 boundary, because the server's time zone may differ.
+- Dates and slots are both unique, and repeating the same add request has no further effect.
 
 The rocks cannot be recreated if lost, so backup and a tested restore are part of the first release.
 
@@ -29,7 +30,7 @@ The server runs on a home NAS whose Docker interface only accepts a pasted Compo
 - Images must be available for `linux/amd64`.
 - Setup and migrations run at container start and must be safe to repeat.
 - TLS is terminated by an existing reverse proxy in front of the container.
-- Irreplaceable data lives in a bind mount, where it can be copied for backup.
+- Irreplaceable data lives in a bind mount. Backups are consistent snapshots or exports, never copies of live database files, and restoring must work without a shell.
 
 This repository is private, so the NAS needs either credentials to fetch the code or a prebuilt image from a registry it can access.
 

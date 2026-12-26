@@ -12,7 +12,7 @@ One day is one rock. A rock has:
 | Note | Optional text |
 | Slot | Its permanent place in the sky (see [Sky](sky.md#slots)) |
 
-**A day ends at 04:00 local time.** A rock added at 00:40 belongs to the evening before.
+**A day ends at 04:00** on the clock of the device adding the rock, also when travelling. A rock added at 00:40 belongs to the evening before. The date is fixed when the rock is added and never recalculated.
 
 ## Adding a rock
 
@@ -22,6 +22,8 @@ One day is one rock. A rock has:
 A quick rock is a complete rock. It can be given a drawn shape, another size or a note later.
 
 If the current day already has a rock, the app offers to edit it instead of adding another.
+
+If saving fails, the unsaved rock stays on the device and can be retried, so a drawing or note is never lost to a dropped connection.
 
 ## Drawing
 
