@@ -12,7 +12,7 @@ One day is one rock. A rock has:
 | Note | Optional text |
 | Slot | Its permanent place in the sky (see [Sky](sky.md#slots)) |
 
-**A day ends at 04:00** on the clock of the device adding the rock, also when travelling. A rock added at 00:40 belongs to the evening before. The app never recalculates a saved date, but it can be changed by hand.
+**A day ends at 04:00** on the clock of the device adding the rock, also when travelling. A rock added at 00:40 belongs to the evening before. The date is set at the moment of adding, and later retries keep it. The app never recalculates it, but it can be changed by hand.
 
 ## Adding a rock
 
@@ -23,7 +23,7 @@ A quick rock is a complete rock. It can be given a drawn shape, another size or 
 
 If the current day already has a rock, the app offers to edit it instead of adding another.
 
-If saving a new rock or an edit fails, the unsaved work stays on the device and can be retried, so a drawing or note is never lost to a dropped connection. If the date has gained a rock or the rock has changed in the meantime, the app shows both versions and asks which to keep.
+If saving a new rock or an edit fails, the unsaved work stays on the device and can be retried, so a drawing or note is never lost to a dropped connection. If the date has gained a rock or the rock has changed in the meantime, the app shows both versions and asks which to keep. The chosen content goes into the existing rock, which keeps its slot.
 
 ## Drawing
 
@@ -31,7 +31,7 @@ A drawing is one or more strokes with an optional fill. Solid, hollow and open s
 
 ## Editing and back-dating
 
-The shape, size, note and date of an existing rock can be edited; the date can move to any past or current day without a rock. A rock can also be added for a past date. This covers evenings without a phone, a connection or the energy to log. It is a normal feature but not the main path, so it should be easy to find without competing with adding today's rock.
+The shape, size, note and date of an existing rock can be edited; the date can move to any past or current day without a rock, and a move to a taken date is refused. A rock can also be added for a past date. This covers evenings without a phone, a connection or the energy to log. It is a normal feature but not the main path, so it should be easy to find without competing with adding today's rock.
 
 Back-dated rocks look like any other rock.
 

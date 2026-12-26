@@ -5,8 +5,8 @@
 node_modules/
 
 # Personal data
-/data/
-/backups/
+data/
+backups/
 *.db
 *.db-*
 *.sqlite*

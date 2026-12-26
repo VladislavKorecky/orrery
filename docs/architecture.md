@@ -14,6 +14,7 @@ Offline use is not required, since back-dating covers evenings without a connect
 
 The stored truth is the list of rocks and their properties, as listed in [Product](product.md#the-rock). The sky is a view computed from it, which keeps the layout replaceable without migrating data.
 
+- Each rock also has a permanent ID, created on the device when it is added, and a version that changes with every edit. Two add requests are the same when they carry the same ID.
 - Drawings are stored as strokes plus a fill setting, not as images. They stay sharp at any zoom and can be restyled later.
 - Generated shapes are stored in the same form as drawn ones, so they do not change when the generator does.
 - The slot is stored with the rock, because it cannot be derived from the date. The server allocates it atomically.
@@ -29,6 +30,7 @@ The server runs on a home NAS whose Docker interface only accepts a pasted Compo
 - There is no shell, no build context and no way to upload additional files.
 - Images must be available for `linux/amd64`.
 - Setup and migrations run at container start and must be safe to repeat.
+- Secrets are filled in when the Compose file is pasted. The committed copy contains only empty placeholders.
 - TLS is terminated by an existing reverse proxy in front of the container.
 - Irreplaceable data lives in a bind mount. Backups are consistent snapshots or exports, never copies of live database files, and restoring must work without a shell.
 
