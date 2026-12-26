@@ -8,7 +8,7 @@ The technology stack is not chosen. This document holds the constraints that the
 - A server that stores the rocks, so that every device shows the same sky.
 - One user.
 
-Offline use is not required, since back-dating covers evenings without a connection. An unsaved rock is still kept on the device until the server confirms it.
+Offline use is not required, since back-dating covers evenings without a connection. Unsaved rocks and edits are still kept on the device until the server confirms them.
 
 ## Data
 
@@ -18,7 +18,7 @@ The stored truth is the list of rocks and their properties, as listed in [Produc
 - Generated shapes are stored in the same form as drawn ones, so they do not change when the generator does.
 - The slot is stored with the rock, because it cannot be derived from the date. The server allocates it atomically.
 - The date is a calendar date. The device works it out from its own clock and the 04:00 boundary, because the server's time zone may differ.
-- Dates and slots are both unique, and repeating the same add request has no further effect.
+- Dates and slots are both unique, and repeating the same add request has no further effect. A different add for a taken date, or an edit based on an outdated version, is reported as a conflict and never overwrites silently.
 
 The rocks cannot be recreated if lost, so backup and a tested restore are part of the first release.
 
@@ -36,7 +36,7 @@ This repository is private, so the NAS needs either credentials to fetch the cod
 
 ## Security
 
-Notes are personal. The app requires a login, and nothing is readable without it. Notes, secrets and database files never enter this repository.
+Notes are personal. The app requires a login, and nothing on the server is readable without it. Unsaved work kept on a device is shown only after login, and logging out warns before discarding it. Notes, secrets and database files never enter this repository.
 
 ## Open questions
 

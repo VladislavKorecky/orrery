@@ -6,6 +6,7 @@ node_modules/
 
 # Personal data
 /data/
+/backups/
 *.db
 *.db-*
 *.sqlite*
