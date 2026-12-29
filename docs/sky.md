@@ -1,51 +1,80 @@
 # Sky
 
-## Composition
+The sky study in [`design/sky-study`](../design/sky-study) draws everything described here and holds the exact colours, sizes and formulas. Serve the repository root with any static file server and open `/design/sky-study/?sheet=systems`. The other sheets are `close`, `growth` and `zoom`.
 
-The sky is a single, endless, animated system. Rocks move along their orbits, and the view can be zoomed, panned and tilted, from almost level with the orbits to nearly top-down.
+![The six systems, each with 1,000 rocks](images/systems.jpg)
 
-The overall composition is designed in advance. The individual rocks vary; the arrangement does not. Because the system has no final size, what gets designed is a growth rule that has to look good with 1 rock, with 30 and with several thousand.
+## Systems
 
-A designed sun sits at the centre. It is part of the visual style, not something the owner draws, and it does not change as rocks are added.
+The sky is a series of solar systems. Each holds 1,000 rocks, a little under three years of daily use. When one is full, the next rock starts a new system around a different sun. Full systems stay as they are and can be visited at any time.
 
-## Slots
+All systems share the same rules, rocks and art style. They differ in their sun, light, background, dust and orbit layout:
 
-The layout is a deterministic function from a slot number to an orbit.
+| System | Character |
+|---|---|
+| Yellow sun | Warm and calm, with an earthy nebula. The first system. |
+| Red dwarf | A small, dim sun with orbits huddled close, in rust and dark red |
+| Blue giant | A huge sun with nothing near it, thin icy rings and a cold blue nebula |
+| White dwarf | A tiny, bright sun inside a glowing shell of gas, with little other colour |
+| Twin suns | One warm and one cool star side by side, with rings in both colours |
+| Black hole | No star; the light comes from a bright disc of falling matter, in the darkest sky |
+
+![The centre of each system](images/systems-close.jpg)
+
+## Scale
+
+Rocks, suns, orbits and rings share one scale at every zoom level. Nothing is enlarged to stay visible. Zoomed all the way out, rocks are fine grains and the orbits carry the picture; zooming in brings back the single days. Only the stars and the nebula stay fixed behind the system.
+
+The app opens close to the newest rock, not fully zoomed out.
+
+![The same 1,000 rocks at three zoom levels](images/zoom.jpg)
+
+## Layout
+
+The layout is a deterministic function from a slot number to a system, an orbit and a place on it.
 
 - A rock takes the next free slot when it is added and keeps it permanently.
 - Slots follow the order of adding, not the date. Missed days therefore leave no holes, and back-dating does not move existing rocks.
-- A slot must suit a rock of any size, since size can be edited later.
+- Orbits are ellipses with the sun at one focus. Each has its own stretch, direction and distance.
+- Orbits come in groups of two to eight, separated by wide gaps, so black space remains however many rocks there are.
+- Slots are spread unevenly: clusters, thin stretches and arcs that stay empty for good.
+- Orbits and slots keep enough distance for two rocks of the largest size, since size can be edited later. Rocks never touch on their orbits, though a tilted view can show one passing in front of another.
 
-## Motion
+Rings of smooth dust lie in the gaps and never cover rocks. A ring appears when the group inside it is complete.
 
-Positions are calculated, not simulated: a rock's position depends only on its slot and the current time. There is no gravity or collision physics.
+![The first rock, 30 rocks, and the first ring at 236 rocks](images/growth.jpg)
 
-## Visual style
+## View and motion
+
+The view can be zoomed, panned and tilted, from almost level with the orbits to nearly top-down. Tilting is a gesture, not a setting.
+
+Rocks move along their orbits. Positions are calculated, not simulated: a rock's position depends only on its slot and the current time. There is no gravity or collision physics.
+
+## Style
 
 Fake 3D: the orbits are seen at an angle, near rocks are larger and in front, and far ones pass behind the sun. The rocks themselves are flat 2D sprites that always face the viewer, so tilting never distorts a drawing.
 
-Rocks are plain flat fills without surface texture. Light and shadow alone make them sit in the scene. The palette is small and earthy: browns, greens and stone tones. Rocks look like rocks, not symbols.
+- **Rocks** are plain flat fills without texture. The drawn outline is the silhouette. One soft shadow lies on the side away from the sun and covers at most about two thirds of the rock; a thin lit edge faces the sun.
+- **Rock colours** are eight earthy tones: `#8a6a50`, `#b58a55`, `#7b8260`, `#c0a47e`, `#736a5f`, `#979d74`, `#9c6142`, `#d0bf9e`. Each system tints them slightly with its own light.
+- **Space** is close to black, with dim white stars and a soft nebula that leaves large areas dark.
+- **Orbit lines** are thin and faint.
+- Nothing decorative may look like a rock. Every rock is a real day.
 
-Space is dark but not empty: dim white stars and smooth, subtle dust give it atmosphere. The drawn outline is the rock's silhouette and stays recognisable up close.
-
-Light comes from the sun. Rocks between the sun and the viewer get extra light, so the nearest ones never turn black.
-
-Thin or open shapes almost disappear when zoomed out, so they need a minimum stroke thickness or a faint glow.
+Thin and open drawings need a minimum stroke thickness in proportion to the rock.
 
 ## Performance
 
-A mid-range phone is the target, for frame rate as well as heat and battery. Working assumptions, to be checked by the prototype:
+A mid-range phone is the target, for frame rate as well as heat and battery. Only one system is shown at a time, so the reference load is 1,000 rocks. Working assumptions, to be checked by the prototype:
 
-- Several thousand moving rocks are feasible when drawn in batches on the GPU.
+- 1,000 moving rocks are feasible when drawn in batches on the GPU.
 - Unique hand-drawn shapes are the main rendering cost. Distant rocks can use a simplified form.
+- Nebula and rings are expensive to generate but can be prepared once and reused.
 - Capping the frame rate and pausing while the app is hidden keep battery use acceptable.
-
-The reference load is 3,000 rocks, roughly eight years of daily use.
 
 ## Open questions
 
-- What does the sun look like?
-- How do orbits fill up? One candidate is rings that complete one after another, so that something is always close to finished.
-- Which colours are in the palette?
-- How does a new rock enter the sky?
+- In which order do the systems come after the first, and can the owner choose?
+- How does the owner move between systems?
+- How fast do rocks move, and how does speed change with distance? Rocks on one orbit must not catch up with each other, although real ones speed up near the sun.
+- How does a new rock enter the sky, and how does a ring appear?
 - How does the sky behave when the system asks for reduced motion?

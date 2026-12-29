@@ -11,7 +11,7 @@ One day is one rock. A rock has:
 | Size | A continuous scale from tiny to big: how the day went |
 | Colour | One of a small, fixed palette; the owner decides what it means, if anything |
 | Note | Optional text |
-| Slot | Its permanent place in the sky (see [Sky](sky.md#slots)) |
+| Slot | Its permanent place in the sky (see [Sky](sky.md#layout)) |
 
 **A day ends at 04:00** on the clock of the device adding the rock, also when travelling. A rock added at 00:40 belongs to the evening before. The date is set at the moment of adding, and later retries keep it. The app never recalculates it, but it can be changed by hand.
 
