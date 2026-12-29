@@ -261,5 +261,11 @@ function drawSystem(g, system, count, v) {
   drawOrbits(true); rocks.filter(k => k.z >= 0).forEach(k => drawRock(g, k, light));
 }
 
-// zoom at which the first `count` rocks fill the width of the screen
-const fitZoom = (system, count = SYSTEM_SIZE) => 306 / buildSystem(system).slots[count - 1].orbit.a;
+// A camera that shows every orbit used by the first `count` rocks. The sun sits at a focus, so it ends up off-centre.
+function fitCamera(system, count = SYSTEM_SIZE, margin = 24) {
+  const { orbits, slots } = buildSystem(system), used = orbits.slice(0, orbits.indexOf(slots[count - 1].orbit) + 1);
+  const flat = camera({ x: 0, y: 0 }), points = used.flatMap(o => Array.from({ length: 180 }, (_, i) => project(flat, ...pointAt(o, i / 180 * TAU))));
+  const left = min(...points.map(p => p.x)), right = max(...points.map(p => p.x)), top = min(...points.map(p => p.y)), bottom = max(...points.map(p => p.y));
+  const zoom = min((W - 2 * margin) / (right - left), (H - 2 * margin) / (bottom - top));
+  return camera({ zoom, x: W / 2 - (left + right) / 2 * zoom, y: H / 2 - (top + bottom) / 2 * zoom });
+}

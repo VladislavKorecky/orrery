@@ -20,6 +20,7 @@ The stored truth is the list of rocks and their properties, as listed in [Produc
 - The slot is stored with the rock, because it cannot be derived from the date. The server allocates it atomically.
 - The date is a calendar date. The device works it out from its own clock and the 04:00 boundary, because the server's time zone may differ.
 - Dates and slots are both unique, and repeating the same add request has no further effect. A different add for a taken date, or an edit based on an outdated version, is reported as a conflict and never overwrites silently.
+- Undoing a new rock frees its date and slot, but the server remembers its ID as undone, so a delayed retry of the original add cannot bring it back. Undo is refused if the rock has been edited in the meantime.
 
 The rocks cannot be recreated if lost, so backup and a tested restore are part of the first release.
 
