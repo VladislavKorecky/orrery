@@ -25,8 +25,6 @@ All systems share the same rules, rocks and art style. They differ in their sun,
 
 Rocks, suns, orbits and rings share one scale at every zoom level. Nothing is enlarged to stay visible. Zoomed all the way out, rocks are fine grains and the orbits carry the picture; zooming in brings back the single days. Only the stars and the nebula stay fixed behind the system.
 
-The app opens close to the newest rock, not fully zoomed out.
-
 ![The same 1,000 rocks at three zoom levels](images/zoom.jpg)
 
 ## Layout
@@ -40,7 +38,7 @@ The layout is a deterministic function from a slot number to a system, an orbit 
 - Slots are spread unevenly: clusters, thin stretches and arcs that stay empty for good.
 - Orbits and slots keep enough distance for two rocks of the largest size, since size can be edited later. Rocks never touch on their orbits, though a tilted view can show one passing in front of another.
 
-Rings of smooth dust lie in the gaps and never cover rocks. A ring appears when the group inside it is complete.
+Rings of smooth dust lie in the gaps and never cover rocks. A ring appears when the group inside it is complete. A system has exactly 1,000 slots, so its outermost group ends there, and in some systems the last rock brings the last ring.
 
 ![The first rock, 30 rocks, and the first ring at 236 rocks](images/growth.jpg)
 
@@ -74,6 +72,7 @@ A mid-range phone is the target, for frame rate as well as heat and battery. Onl
 ## Open questions
 
 - In which order do the systems come after the first, and can the owner choose?
+- What does the app show when it opens: the whole system, or the area around the newest rock?
 - How does the owner move between systems?
 - How fast do rocks move, and how does speed change with distance? Rocks on one orbit must not catch up with each other, although real ones speed up near the sun.
 - How does a new rock enter the sky, and how does a ring appear?

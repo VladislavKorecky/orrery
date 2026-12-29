@@ -232,16 +232,22 @@ function drawRock(g, k, light) {
   g.restore();
 }
 
+// A ring appears once every slot of the group inside it is taken. A system ends at SYSTEM_SIZE slots,
+// so its outermost group is complete, and may earn a ring, with the very last rock.
+function visibleRings(system, count) {
+  const { orbits, slots } = buildSystem(system);
+  return system.rings.filter(ring => count > slots.findLastIndex(s => s.orbit.group === ring.after)).map(ring => {
+    const i = orbits.findLastIndex(o => o.group === ring.after);
+    return { ring, inner: orbits[i], outer: orbits[i + 1] };
+  });
+}
+
 // ---------- the whole picture: the first `count` rocks of a system
 function drawSystem(g, system, count, v) {
   const { orbits, slots } = buildSystem(system), { light } = system, days = slots.slice(0, count);
   const used = orbits.indexOf(days[days.length - 1].orbit) + 1, extent = orbits[used - 1].a * 1.1, sun = project(v, 0, 0);
   drawSpace(g, v, system);
-  // a ring appears once every slot of the group inside it is taken
-  system.rings.forEach(ring => {
-    const end = slots.findLastIndex(s => s.orbit.group === ring.after), i = orbits.findLastIndex(o => o.group === ring.after);
-    if (count > end) drawRing(g, v, orbits[i], orbits[i + 1], ring);
-  });
+  visibleRings(system, count).forEach(({ ring, inner, outer }) => drawRing(g, v, inner, outer, ring));
   const drawOrbits = front => {
     g.strokeStyle = light.orbit;
     for (const o of orbits.slice(0, used)) for (let i = 0; i < 120; i++) {
@@ -261,10 +267,15 @@ function drawSystem(g, system, count, v) {
   drawOrbits(true); rocks.filter(k => k.z >= 0).forEach(k => drawRock(g, k, light));
 }
 
-// A camera that shows every orbit used by the first `count` rocks. The sun sits at a focus, so it ends up off-centre.
+// A camera that shows every orbit and ring of the first `count` rocks. The sun sits at a focus, so it ends up off-centre.
 function fitCamera(system, count = SYSTEM_SIZE, margin = 24) {
   const { orbits, slots } = buildSystem(system), used = orbits.slice(0, orbits.indexOf(slots[count - 1].orbit) + 1);
-  const flat = camera({ x: 0, y: 0 }), points = used.flatMap(o => Array.from({ length: 180 }, (_, i) => project(flat, ...pointAt(o, i / 180 * TAU))));
+  const paths = used.map(o => t => pointAt(o, t));
+  for (const { ring, inner, outer } of visibleRings(system, count)) {
+    const u = ring.middle + 2.3 * ring.width;
+    paths.push(t => { const b = pointAt(outer, t); return pointAt(inner, t).map((z, k) => z + (b[k] - z) * u); });
+  }
+  const flat = camera({ x: 0, y: 0 }), points = paths.flatMap(path => Array.from({ length: 180 }, (_, i) => project(flat, ...path(i / 180 * TAU))));
   const left = min(...points.map(p => p.x)), right = max(...points.map(p => p.x)), top = min(...points.map(p => p.y)), bottom = max(...points.map(p => p.y));
   const zoom = min((W - 2 * margin) / (right - left), (H - 2 * margin) / (bottom - top));
   return camera({ zoom, x: W / 2 - (left + right) / 2 * zoom, y: H / 2 - (top + bottom) / 2 * zoom });
