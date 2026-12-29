@@ -6,7 +6,7 @@ The sky study in [`design/sky-study`](../design/sky-study) draws everything desc
 
 ## Systems
 
-The sky is a series of solar systems. Each holds 1,000 rocks, a little under three years of daily use. When one is full, the next rock starts a new system around a different sun. Full systems stay as they are and can be visited at any time.
+The sky is a series of solar systems. Each holds 1,000 rocks, a little under three years of daily use. When one is full, the next rock starts a new system around a different sun. The systems always come in the order listed below. Full systems stay as they are and can be visited at any time.
 
 All systems share the same rules, rocks and art style. They differ in their sun, light, background, dust and orbit layout:
 
@@ -46,6 +46,8 @@ Rings of smooth dust lie in the gaps and never cover rocks. A ring appears when 
 
 The view can be zoomed, panned and tilted, from almost level with the orbits to nearly top-down. Tilting is a gesture, not a setting.
 
+The app opens on the whole current system, holds it for a moment, then glides in to the newest rock. A tap skips the glide.
+
 Rocks move along their orbits. Positions are calculated, not simulated: a rock's position depends only on its slot and the current time. There is no gravity or collision physics.
 
 ## Style
@@ -71,8 +73,6 @@ A mid-range phone is the target, for frame rate as well as heat and battery. Onl
 
 ## Open questions
 
-- In which order do the systems come after the first, and can the owner choose?
-- What does the app show when it opens: the whole system, or the area around the newest rock?
 - How does the owner move between systems?
 - How fast do rocks move, and how does speed change with distance? Rocks on one orbit must not catch up with each other, although real ones speed up near the sun.
 - How does a new rock enter the sky, and how does a ring appear?
