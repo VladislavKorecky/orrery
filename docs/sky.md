@@ -2,7 +2,7 @@
 
 ## Composition
 
-The sky is a single, endless, animated system. Rocks move along their orbits, and the view can be zoomed and panned.
+The sky is a single, endless, animated system. Rocks move along their orbits, and the view can be zoomed, panned and tilted, from almost level with the orbits to nearly top-down.
 
 The overall composition is designed in advance. The individual rocks vary; the arrangement does not. Because the system has no final size, what gets designed is a growth rule that has to look good with 1 rock, with 30 and with several thousand.
 
@@ -22,7 +22,11 @@ Positions are calculated, not simulated: a rock's position depends only on its s
 
 ## Visual style
 
-Flat 2D. The drawing itself is the rock, with its hand-made wobble intact, and it stays recognisable up close.
+Fake 3D: the orbits are seen at an angle, near rocks are larger and in front, and far ones pass behind the sun. The rocks themselves are flat 2D sprites that always face the viewer, so tilting never distorts a drawing.
+
+The look leans towards realistic: dark space and a small, earthy palette of browns, greens and stone tones. Rocks look like rocks, not symbols. The drawn outline is the rock's silhouette and stays recognisable up close.
+
+Light comes from the sun. Rocks between the sun and the viewer get extra light, so the nearest ones never turn black.
 
 Thin or open shapes almost disappear when zoomed out, so they need a minimum stroke thickness or a faint glow.
 
