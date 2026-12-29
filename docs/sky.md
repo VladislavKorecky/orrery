@@ -6,6 +6,8 @@ The sky is a single, endless, animated system. Rocks move along their orbits, an
 
 The overall composition is designed in advance. The individual rocks vary; the arrangement does not. Because the system has no final size, what gets designed is a growth rule that has to look good with 1 rock, with 30 and with several thousand.
 
+A designed sun sits at the centre. It is part of the visual style, not something the owner draws, and it does not change as rocks are added.
+
 ## Slots
 
 The layout is a deterministic function from a slot number to an orbit.
@@ -36,8 +38,8 @@ The reference load is 3,000 rocks, roughly eight years of daily use.
 
 ## Open questions
 
-- What sits at the centre?
+- What does the sun look like?
 - How do orbits fill up? One candidate is rings that complete one after another, so that something is always close to finished.
-- Which colours are used, and does colour carry meaning?
+- Which colours are in the palette?
 - How does a new rock enter the sky?
 - How does the sky behave when the system asks for reduced motion?
