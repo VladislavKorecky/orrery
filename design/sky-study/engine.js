@@ -232,6 +232,9 @@ function drawRock(g, k, light) {
   g.restore();
 }
 
+// How many orbits are in use. An empty system already shows its first orbit.
+const usedOrbits = (system, count) => count ? system.orbits.indexOf(system.slots[count - 1].orbit) + 1 : 1;
+
 // A ring appears once every slot of the group inside it is taken. A system ends at SYSTEM_SIZE slots,
 // so its outermost group is complete, and may earn a ring, with the very last rock.
 function visibleRings(system, count) {
@@ -245,7 +248,7 @@ function visibleRings(system, count) {
 // ---------- the whole picture: the first `count` rocks of a system
 function drawSystem(g, system, count, v) {
   const { orbits, slots } = buildSystem(system), { light } = system, days = slots.slice(0, count);
-  const used = orbits.indexOf(days[days.length - 1].orbit) + 1, extent = orbits[used - 1].a * 1.1, sun = project(v, 0, 0);
+  const used = usedOrbits(system, count), extent = orbits[used - 1].a * 1.1, sun = project(v, 0, 0);
   drawSpace(g, v, system);
   visibleRings(system, count).forEach(({ ring, inner, outer }) => drawRing(g, v, inner, outer, ring));
   const drawOrbits = front => {
@@ -269,7 +272,7 @@ function drawSystem(g, system, count, v) {
 
 // A camera that shows every orbit and ring of the first `count` rocks. The sun sits at a focus, so it ends up off-centre.
 function fitCamera(system, count = SYSTEM_SIZE, margin = 24) {
-  const { orbits, slots } = buildSystem(system), used = orbits.slice(0, orbits.indexOf(slots[count - 1].orbit) + 1);
+  const { orbits } = buildSystem(system), used = orbits.slice(0, usedOrbits(system, count));
   const paths = used.map(o => t => pointAt(o, t));
   for (const { ring, inner, outer } of visibleRings(system, count)) {
     const u = ring.middle + 2.3 * ring.width;

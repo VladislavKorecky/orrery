@@ -6,7 +6,7 @@ The sky study in [`design/sky-study`](../design/sky-study) draws everything desc
 
 ## Systems
 
-The sky is a series of solar systems. Each holds 1,000 rocks, a little under three years of daily use. When one is full, the next rock starts a new system around a different sun. The systems always come in the order listed below. Full systems stay as they are and can be visited at any time.
+The sky is a series of solar systems. Each holds 1,000 rocks, a little under three years of daily use. When one is full, the next rock starts a new system around a different sun. The systems always come in the order listed below. If the list runs out, it starts again with new orbit layouts. Full systems stay as they are and can be visited at any time.
 
 All systems share the same rules, rocks and art style. They differ in their sun, light, background, dust and orbit layout:
 
@@ -46,7 +46,7 @@ Rings of smooth dust lie in the gaps and never cover rocks. A ring appears when 
 
 The view can be zoomed, panned and tilted, from almost level with the orbits to nearly top-down. Tilting is a gesture, not a setting.
 
-The app opens on the whole current system, holds it for a moment, then glides in to the newest rock. A tap skips the glide.
+The app opens on the whole current system, holds it for a moment, then glides in to the newest rock. A tap skips the glide. Before the first rock, the sky shows the sun, the stars, the nebula and the faint line of the first orbit, with no glide.
 
 Rocks move along their orbits. Positions are calculated, not simulated: a rock's position depends only on its slot and the current time. There is no gravity or collision physics.
 
@@ -60,7 +60,7 @@ Fake 3D: the orbits are seen at an angle, near rocks are larger and in front, an
 - **Orbit lines** are thin and faint.
 - Nothing decorative may look like a rock. Every rock is a real day.
 
-Thin and open drawings need a minimum stroke thickness in proportion to the rock.
+Thin strokes need a minimum thickness in proportion to the rock. The fill, shadow and lit edge described above apply to closed, filled drawings.
 
 ## Performance
 
@@ -75,5 +75,6 @@ A mid-range phone is the target, for frame rate as well as heat and battery. Onl
 
 - How does the owner move between systems?
 - How fast do rocks move, and how does speed change with distance? Rocks on one orbit must not catch up with each other, although real ones speed up near the sun.
+- How are hollow and open drawings shaded? They must keep their gaps and not turn into solid shapes.
 - How does a new rock enter the sky, and how does a ring appear?
 - How does the sky behave when the system asks for reduced motion?
