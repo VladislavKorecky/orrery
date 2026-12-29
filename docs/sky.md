@@ -24,7 +24,9 @@ Positions are calculated, not simulated: a rock's position depends only on its s
 
 Fake 3D: the orbits are seen at an angle, near rocks are larger and in front, and far ones pass behind the sun. The rocks themselves are flat 2D sprites that always face the viewer, so tilting never distorts a drawing.
 
-The look leans towards realistic: dark space and a small, earthy palette of browns, greens and stone tones. Rocks look like rocks, not symbols. The drawn outline is the rock's silhouette and stays recognisable up close.
+Rocks are plain flat fills without surface texture. Light and shadow alone make them sit in the scene. The palette is small and earthy: browns, greens and stone tones. Rocks look like rocks, not symbols.
+
+Space is dark but not empty: dim white stars and smooth, subtle dust give it atmosphere. The drawn outline is the rock's silhouette and stays recognisable up close.
 
 Light comes from the sun. Rocks between the sun and the viewer get extra light, so the nearest ones never turn black.
 
