@@ -4,7 +4,9 @@ Orrery exists to make showing up visible, so that even the smallest effort on th
 
 ## How it works
 
-The sky starts out empty. Every day you show up, you add one rock, and it joins the others in orbit for good. Showing up means doing at least one thing right, even if it's one page read or one push-up.
+Orrery is a virtual model of a solar system in which every body is a day of your life. Planets, asteroids and tiny specks circle on their orbits, and each one stands for a day you showed up.
+
+The system starts out empty. Every day you show up, you add one rock, and it stays in orbit for good. Showing up means doing at least one thing right, even if it's one page read or one push-up.
 
 You draw the rock's shape, choose its size by how the day went, and can leave a note. A great day might become a large rock, a barely rescued one a tiny rock. When you're out of energy, one tap adds a small random one.
 
