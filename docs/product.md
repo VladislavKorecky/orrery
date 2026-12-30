@@ -26,7 +26,7 @@ If the current day already has a rock, the app offers to edit it instead of addi
 
 If saving a new rock or an edit fails, the unsaved work stays on the device and can be retried, so a drawing or note is never lost to a dropped connection. If the date has gained a rock or the rock has changed in the meantime, the app shows both versions and asks which to keep. The chosen content goes into the existing rock, which keeps its slot.
 
-The most recently added rock can be undone for a short time, which frees its date and slot. After that, rocks can be edited but not deleted.
+The most recently added rock can be undone for a short time, which frees its date and slot. The undo option disappears early if the rock is edited or another one is added. After that, rocks can be edited but not deleted.
 
 ## Drawing
 

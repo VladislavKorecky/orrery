@@ -71,7 +71,8 @@ A mid-range phone is the target, for frame rate as well as heat and battery. Onl
 
 - 1,000 moving rocks are feasible when drawn in batches on the GPU.
 - Unique hand-drawn shapes are the main rendering cost. Distant rocks can use a simplified form.
-- Nebula, rings and plasma are expensive to generate but can be prepared once and reused. The black hole also bends the image behind it, which needs its own test before that system is built.
+- The nebula is expensive to generate but can be prepared once as an image. Rings and plasma can be prepared as textures lying in the plane of the orbits, so that zooming and tilting only move them.
+- The plasma's growth and the black hole's bending of light are applied while drawing. They need their own test before that system is built.
 - Capping the frame rate and pausing while the app is hidden keep battery use acceptable.
 
 ## Open questions
