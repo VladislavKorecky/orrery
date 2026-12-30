@@ -9,15 +9,16 @@ One day is one rock. A rock has:
 | Date | The day it stands for; at most one rock per date |
 | Shape | Drawn by hand, or generated at random |
 | Size | A continuous scale from tiny to big: how the day went |
+| Colour | One of a small, fixed palette; the owner decides what it means, if anything |
 | Note | Optional text |
-| Slot | Its permanent place in the sky (see [Sky](sky.md#slots)) |
+| Slot | Its permanent place in the sky (see [Sky](sky.md#layout)) |
 
 **A day ends at 04:00** on the clock of the device adding the rock, also when travelling. A rock added at 00:40 belongs to the evening before. The date is set at the moment of adding, and later retries keep it. The app never recalculates it, but it can be changed by hand.
 
 ## Adding a rock
 
-- **Quick:** one tap adds a small rock with a random shape and no note. It is saved straight away.
-- **Full:** draw the shape, set the size, write a note.
+- **Quick:** one tap adds a small rock with a random shape, a random palette colour and no note. It is saved straight away.
+- **Full:** draw the shape, pick a colour, set the size, write a note.
 
 A quick rock is a complete rock. It can be given a drawn shape, another size or a note later.
 
@@ -25,13 +26,15 @@ If the current day already has a rock, the app offers to edit it instead of addi
 
 If saving a new rock or an edit fails, the unsaved work stays on the device and can be retried, so a drawing or note is never lost to a dropped connection. If the date has gained a rock or the rock has changed in the meantime, the app shows both versions and asks which to keep. The chosen content goes into the existing rock, which keeps its slot.
 
+The most recently added rock can be undone for a short time, which frees its date and slot. The undo option disappears early if the rock is edited or another one is added. After that, rocks can be edited but not deleted.
+
 ## Drawing
 
 A drawing is one or more strokes with an optional fill. Solid, hollow and open shapes are all valid.
 
 ## Editing and back-dating
 
-The shape, size, note and date of an existing rock can be edited; the date can move to any past or current day without a rock, and a move to a taken date is refused. A rock can also be added for a past date. This covers evenings without a phone, a connection or the energy to log. It is a normal feature but not the main path, so it should be easy to find without competing with adding today's rock.
+The shape, colour, size, note and date of an existing rock can be edited; the date can move to any past or current day without a rock, and a move to a taken date is refused. A rock can also be added for a past date. This covers evenings without a phone, a connection or the energy to log. It is a normal feature but not the main path, so it should be easy to find without competing with adding today's rock.
 
 Back-dated rocks look like any other rock.
 
@@ -39,9 +42,4 @@ Back-dated rocks look like any other rock.
 
 Tapping a rock shows its shape, date and note. Because rocks are not labelled in the sky, this works as a glimpse of a random past day.
 
-Finding a specific date is a secondary need, served by search.
-
-## Open questions
-
-- Can a rock be deleted, and if so, what happens to its slot?
-- Does search cover only dates, or note text as well?
+Finding a specific date is a secondary need, served by search. It covers dates and note text.
