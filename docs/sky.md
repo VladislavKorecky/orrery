@@ -1,8 +1,8 @@
 # Sky
 
-The sky study in [`design/sky-study`](../design/sky-study) draws everything described here and holds the exact colours, sizes and formulas. It needs a browser with canvas filter support, such as Chrome or Firefox; without it, the dust rings look hard-edged. Serve the repository root with any static file server and open `/design/sky-study/?sheet=systems`. The other sheets are `close`, `growth` and `zoom`.
+The sky study in [`design/sky-study`](../design/sky-study) draws everything described here and holds the exact colours, sizes and formulas. It needs a browser with canvas filter support, such as Chrome or Firefox; without it, the dust rings look hard-edged. Serve the repository root with any static file server and open `/design/sky-study/?sheet=systems`. The other sheets are `close`, `growth`, `zoom` and `plasma`.
 
-![The six systems, each with 1,000 rocks](images/systems.jpg)
+![The five systems, each with 1,000 rocks](images/systems.jpg)
 
 ## Systems
 
@@ -16,8 +16,7 @@ All systems share the same rules, rocks and art style. They differ in their sun,
 | Red dwarf | A small, dim sun with orbits huddled close, in rust and dark red |
 | Blue giant | A huge sun with nothing near it, thin icy rings and a cold blue nebula |
 | White dwarf | A tiny, bright sun inside a glowing shell of gas, with little other colour |
-| Twin suns | One warm and one cool star side by side, with rings in both colours |
-| Black hole | No star; the light comes from a bright disc of falling matter, in the darkest sky |
+| Black hole | No star. It starts almost dark, bends the light of everything behind it, and slowly surrounds itself with glowing plasma |
 
 ![The centre of each system](images/systems-close.jpg)
 
@@ -39,6 +38,10 @@ The layout is a deterministic function from a slot number to a system, an orbit 
 - Orbits and slots keep enough distance for two rocks of the largest size, since size can be edited later. Rocks never touch on their orbits, though a tilted view can show one passing in front of another.
 
 Rings of smooth dust lie in the gaps and never cover rocks. A ring appears when the group inside it is complete. A system has exactly 1,000 slots, so its outermost group ends there, and in some systems the last rock brings the last ring.
+
+The black hole has no rings. Instead, one continuous sheet of plasma lies in the plane of the orbits, always beneath the rocks, hottest at the centre and brighter on one side. Every rock feeds it: it starts at nothing, so the first rocks orbit in the dark, and it reaches its full size and brightness with the last one.
+
+![The black hole at 1, 78, 250, 500, 750 and 1,000 rocks](images/plasma.jpg)
 
 ![The first rock, 30 rocks, and the first ring at 236 rocks](images/growth.jpg)
 
@@ -68,7 +71,7 @@ A mid-range phone is the target, for frame rate as well as heat and battery. Onl
 
 - 1,000 moving rocks are feasible when drawn in batches on the GPU.
 - Unique hand-drawn shapes are the main rendering cost. Distant rocks can use a simplified form.
-- Nebula and rings are expensive to generate but can be prepared once and reused.
+- Nebula, rings and plasma are expensive to generate but can be prepared once and reused. The black hole also bends the image behind it, which needs its own test before that system is built.
 - Capping the frame rate and pausing while the app is hidden keep battery use acceptable.
 
 ## Open questions

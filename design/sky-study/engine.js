@@ -131,11 +131,19 @@ function touchingPairs(system) {
 
 // ---------- camera
 // tilt: 0 is level with the orbits, PI/2 is top-down. zoom: pixels per world unit.
-const camera = options => ({ x: 300, y: 490, distance: 5200, roll: -.5, tilt: .66, zoom: 1, ...options });
+// bend: how far a black hole pulls the light passing it, in world units. 0 everywhere else.
+const camera = options => ({ x: 300, y: 490, distance: 5200, roll: -.5, tilt: .66, zoom: 1, bend: 0, ...options });
 function project(v, X, Y, Z = 0) {
   const y = Y * sin(v.tilt) - Z * cos(v.tilt), z = Y * cos(v.tilt) + Z * sin(v.tilt), scale = v.distance / (v.distance - z) * v.zoom;
-  const x = X * scale, q = y * scale, c = cos(v.roll), s = sin(v.roll);
-  return { x: v.x + x * c - q * s, y: v.y + x * s + q * c, z, scale };
+  const x = X * scale, q = y * scale, c = cos(v.roll), s = sin(v.roll), p = { x: v.x + x * c - q * s, y: v.y + x * s + q * c, z, scale };
+  return v.bend && z < 0 ? bendPoint(v, p, X, Y) : p;
+}
+
+// Things behind a black hole are seen pushed outwards: most directly behind it, not at all beside it.
+function bendPoint(v, p, X, Y) {
+  const dx = p.x - v.x, dy = p.y - v.y, d = hypot(dx, dy) || 1e-6, pull = v.bend * 1.05 * v.zoom * clamp(-p.z / (hypot(X, Y) * cos(v.tilt) + 1e-6));
+  const k = (d + sqrt(d * d + 4 * pull * pull)) / 2 / d;
+  return { ...p, x: v.x + dx * k, y: v.y + dy * k };
 }
 
 // ---------- background
@@ -165,6 +173,47 @@ function drawSpace(g, v, { background, nebula, shell }) {
   g.globalAlpha = 1;
 }
 
+// Redraws the stars and the nebula as seen through the bent space around a black hole.
+function bendBackground(g, v) {
+  const ratio = g.canvas.width / W, w = g.canvas.width, h = g.canvas.height, e = v.bend * v.zoom * ratio, reach = e * 5, cx = v.x * ratio, cy = v.y * ratio;
+  const x0 = max(0, floor(cx - reach)), y0 = max(0, floor(cy - reach)), x1 = min(w, Math.ceil(cx + reach)), y1 = min(h, Math.ceil(cy + reach));
+  if (x1 <= x0 || y1 <= y0) return;
+  const source = g.getImageData(0, 0, w, h).data, out = g.createImageData(x1 - x0, y1 - y0);
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    const dx = x - cx, dy = y - cy, d = hypot(dx, dy) || 1, k = 1 - (e * e) / (d * d) * smooth(reach - d, 0, reach * .35);
+    const sx = clamp(cx + dx * k, 0, w - 1.01), sy = clamp(cy + dy * k, 0, h - 1.01), i = floor(sx), j = floor(sy), f = sx - i, q = sy - j, o = ((y - y0) * (x1 - x0) + x - x0) * 4, at = (j * w + i) * 4;
+    for (let c = 0; c < 3; c++) out.data[o + c] = (source[at + c] * (1 - f) + source[at + 4 + c] * f) * (1 - q) + (source[at + w * 4 + c] * (1 - f) + source[at + w * 4 + 4 + c] * f) * q;
+    out.data[o + 3] = 255;
+  }
+  g.putImageData(out, x0, y0);
+}
+
+// The plasma around a black hole: one sheet in the plane of the orbits, hottest at the centre, always beneath the rocks.
+// Every rock feeds it, so it starts at nothing and reaches its full size and brightness with the last one.
+const HEAT = [[0, '#ffe4bc'], [.07, '#f6b878'], [.18, '#cf7a42'], [.36, '#8a4129'], [.62, '#4d2620'], [1, '#2a1817']].map(([at, c]) => [at, toRgb(c)]);
+const heatColour = t => { const i = max(1, HEAT.findIndex(([at]) => t <= at)), [a, from] = HEAT[i - 1], [b, to] = HEAT[i]; return blend(from, to, (t - a) / (b - a)); };
+function drawPlasma(g, v, { reach, power, side, stretch, turn }, fed) {
+  const size = 300 + (reach - 300) * fed ** .8, strength = power * fed ** .65, pull = v.bend * .5;
+  const c = newCanvas(W, H), q = c.getContext('2d'), im = q.createImageData(W, H), rs = sin(v.roll), rc = cos(v.roll), ts = sin(v.tilt), tc = cos(v.tilt);
+  const toPlane = (x, y) => { const Y = y * v.distance / (v.distance * ts + y * tc); return [x * (v.distance - Y * tc) / v.distance, Y]; };
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const dx = (i + .5 - v.x) / v.zoom, dy = (j + .5 - v.y) / v.zoom, x = dx * rc + dy * rs, y = -dx * rs + dy * rc, seen = hypot(x, y) || 1e-6;
+    let [X, Y] = toPlane(x, y);
+    // behind the hole, search for the point whose bent light ends up in this pixel
+    if (y < 0) for (let n = 0; n < 7; n++) { const k = max(.5, 1 - (pull * clamp(-Y / (hypot(X, Y) + 1e-6)) / seen) ** 2); [X, Y] = toPlane(x * k, y * k); }
+    const t = Math.atan2(Y, X), a = hypot(X, Y) * (1 + stretch * cos(t - turn)) / (1 - stretch ** 2), far = a / size;
+    if (far >= 1 || a < 30) continue;
+    const swirl = t + 2.6 * Math.log(a / 100), u = Math.log(a / 60) * 2.6;
+    const cloud = layered(cos(swirl) * 1.5 + u, sin(swirl) * 1.5 - u * .6, 51, 5), streak = noise(a / 34, cos(swirl) * 2.2 + 7, 52) + .6 * noise(a / 13, cos(swirl + 1) * 2.6 + 9, 53);
+    const texture = max(.12, 1 + cloud * (.6 + .55 * smooth(a, 150, 600)) + streak * .42), towards = 1 - side * cos(t - .35);
+    const alpha = strength * (1 - far) ** 1.15 * (.42 + .58 * exp(-far * 5)) * smooth(a, 30, 105) * texture * towards;
+    const colour = heatColour(clamp(far * (1.15 - .22 * (texture - 1)) / towards ** .6)), o = (j * W + i) * 4;
+    for (let k = 0; k < 3; k++) im.data[o + k] = colour[k] * 255 + (hash(i, j, 6) - .5) * 3;
+    im.data[o + 3] = clamp(alpha + (hash(i, j, 7) - .5) * .008) * 255;
+  }
+  q.putImageData(im, 0, 0); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, W, H);
+}
+
 // Smooth dust in the gap between two orbits. middle and width are fractions of the gap.
 function drawRing(g, v, inner, outer, { middle, width, colours, alpha, soft, seed }) {
   const c = newCanvas(W, H), q = c.getContext('2d'), N = 300;
@@ -188,29 +237,20 @@ const drawStar = (g, x, y, r, { surface, core, halo, haze }) => {
   disc(g, x, y, r, surface);
   glow(g, x, y, r * 1.9, [[0, core], [.5, halo + 'bb'], [1, haze + '00']], .75);
 };
+// No light of its own: a faint glow, stronger on one side, and a hairline of light caught at the edge.
 function drawBlackHole(g, v, { radius, hot, halo, haze }) {
-  const s = project(v, 0, 0), r = radius * s.scale;
-  glow(g, s.x, s.y, r * 8, [[0, halo + '70'], [.3, haze + '26'], [.65, haze + '0a'], [1, haze + '00']]);
-  const accretion = front => {
-    for (let q = 1.35; q < 3.1; q += .05) for (let i = 0; i < 120; i++) {
-      const t = i / 120 * TAU; if ((sin(t + .026) >= 0) !== front) continue;
-      const a = project(v, cos(t) * radius * q, sin(t) * radius * q), b = project(v, cos(t + .055) * radius * q, sin(t + .055) * radius * q), k = (q - 1.35) / 1.75;
-      g.strokeStyle = k < .35 ? mix(hot, halo, k / .35) : mix(halo, haze, (k - .35) / .65);
-      g.globalAlpha = (1 - k) ** 1.3 * (.8 + .5 * noise(q * 4, 3, 7)); g.lineWidth = radius * .075 * a.scale;
-      g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
-    }
-    g.globalAlpha = 1;
-  };
-  accretion(false);
-  glow(g, s.x, s.y, r * 1.7, [[.55, halo + '00'], [.66, halo + 'cc'], [1, haze + '00']]);
-  disc(g, s.x, s.y, r, '#000000');
-  g.strokeStyle = hot; g.lineWidth = max(.6, r * .07); g.beginPath(); g.arc(s.x, s.y, r * 1.03, 0, TAU); g.stroke();
-  accretion(true);
+  const { x, y, scale } = project(v, 0, 0), r = radius * scale;
+  glow(g, x, y, r * 6, [[0, halo + '48'], [.3, haze + '1c'], [1, haze + '00']]);
+  glow(g, x - r * .17, y + r * .1, r * 1.55, [[0, hot], [.6, hot + 'bb'], [.72, halo + '40'], [1, haze + '00']], .85);
+  glow(g, x, y, r * 1.12, [[0, '#000000'], [.86, '#000000'], [1, '#00000000']]);
+  disc(g, x, y, r, '#000000');
+  g.strokeStyle = '#fff0da'; g.lineWidth = max(.5, r * .035);
+  for (let i = 0; i < 120; i++) { const t = i / 120 * TAU; g.globalAlpha = .9 * (.3 + .7 * (.5 - .5 * cos(t + .5)) ** 1.4); g.beginPath(); g.arc(x, y, r * 1.03, t, t + .06); g.stroke(); }
+  g.globalAlpha = 1;
 }
 function drawSun(g, v, sun) {
   if (sun.kind === 'black hole') return drawBlackHole(g, v, sun);
-  const stars = (sun.pair ?? [{ ...sun, at: [0, 0] }]).map(s => ({ ...s, ...project(v, ...s.at) }));
-  stars.sort((a, b) => a.z - b.z).forEach(s => drawStar(g, s.x, s.y, s.radius * s.scale, s));
+  const s = project(v, 0, 0); drawStar(g, s.x, s.y, sun.radius * s.scale, sun);
 }
 
 // ---------- rocks: a flat fill, one soft shadow away from the sun, a thin lit edge
@@ -246,10 +286,13 @@ function visibleRings(system, count) {
 }
 
 // ---------- the whole picture: the first `count` rocks of a system
-function drawSystem(g, system, count, v) {
+function drawSystem(g, system, count, view) {
+  const v = { ...view, bend: system.sun.bend ?? 0 };
   const { orbits, slots } = buildSystem(system), { light } = system, days = slots.slice(0, count);
   const used = usedOrbits(system, count), extent = orbits[used - 1].a * 1.1, sun = project(v, 0, 0);
   drawSpace(g, v, system);
+  if (v.bend) bendBackground(g, v);
+  if (system.plasma && count) drawPlasma(g, v, system.plasma, count / SYSTEM_SIZE);
   visibleRings(system, count).forEach(({ ring, inner, outer }) => drawRing(g, v, inner, outer, ring));
   const drawOrbits = front => {
     g.strokeStyle = light.orbit;
@@ -278,7 +321,7 @@ function fitCamera(system, count = SYSTEM_SIZE, margin = 24) {
     const u = ring.middle + 2.3 * ring.width;
     paths.push(t => { const b = pointAt(outer, t); return pointAt(inner, t).map((z, k) => z + (b[k] - z) * u); });
   }
-  const flat = camera({ x: 0, y: 0 }), points = paths.flatMap(path => Array.from({ length: 180 }, (_, i) => project(flat, ...path(i / 180 * TAU))));
+  const flat = camera({ x: 0, y: 0, bend: system.sun.bend ?? 0 }), points = paths.flatMap(path => Array.from({ length: 180 }, (_, i) => project(flat, ...path(i / 180 * TAU))));
   const left = min(...points.map(p => p.x)), right = max(...points.map(p => p.x)), top = min(...points.map(p => p.y)), bottom = max(...points.map(p => p.y));
   const zoom = min((W - 2 * margin) / (right - left), (H - 2 * margin) / (bottom - top));
   return camera({ zoom, x: W / 2 - (left + right) / 2 * zoom, y: H / 2 - (top + bottom) / 2 * zoom });

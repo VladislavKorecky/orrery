@@ -45,26 +45,14 @@ const SYSTEMS = [
     rings: [ring(1, .5, .07, .28, 12, 4, '#8fb0a8', '#6c8c88')],
   },
   {
-    // two stars circling each other in the middle
-    name: 'Twin suns', orbitSeed: 66, rockSeed: 109, first: 330,
-    groups: [group(3, .07, .2, 0, .012), group(5, .16, 5.2, 230, -.012), group(6, .13, 4.4, 300, .012), group(8, .17, 5.2, 330, -.01)],
-    sun: { pair: [
-      { at: [-92, -34], radius: 66, surface: '#ffe6c0', core: '#ffd8a0', halo: '#f5a55a', haze: '#d8743a' },
-      { at: [118, 44], radius: 38, surface: '#eef5ff', core: '#e2eeff', halo: '#94b8ec', haze: '#5a80c8' },
-    ] },
-    light: { tint: '#d8c8b8', amount: .06, edge: ['#ffcf9a', '#f4ecec'], distance: '#2e2830', orbit: '#c0a890' },
-    background: '#060509',
-    nebula: { seed: 91, colours: ['#5e4030', '#443a4c', '#2c4058'], angle: -1.3, width: .32, strength: .76 },
-    rings: [ring(0, .5, .08, .28, 10, 3, '#b98d62', '#9a7a62'), ring(1, .38, .06, .3, 12, 6, '#b98d62', '#94785e'), ring(1, .64, .05, .3, 10, 8, '#8298b4', '#647c9c')],
-  },
-  {
-    // no star at all: the light comes from matter falling in
-    name: 'Black hole', orbitSeed: 75, rockSeed: 127, first: 400,
+    // no star at all: it starts almost dark, and the plasma around it grows with every rock
+    name: 'Black hole', orbitSeed: 75, rockSeed: 127, first: 330,
     groups: [group(3, .1, 3, 0, .01), group(4, .22, 4.2, 280, -.012), group(6, .18, 5, 340, .012), group(8, .2, 4.2, 330, -.01)],
-    sun: { kind: 'black hole', radius: 74, hot: '#fff2dc', halo: '#f0a860', haze: '#a8532c' },
-    light: { tint: '#8c8078', amount: .2, edge: ['#f0b070', '#ffe0b8'], distance: '#1c1816', orbit: '#9c8468' },
+    sun: { kind: 'black hole', radius: 88, bend: 235, hot: '#ffdca8', halo: '#d8a06a', haze: '#8a482a' },
+    light: { tint: '#8c8078', amount: .2, edge: ['#e8b078', '#ffe6c4'], distance: '#1c1816', orbit: '#b8a088' },
     background: '#030303',
-    nebula: { seed: 118, colours: ['#38281e', '#2a2826', '#24282c'], angle: .3, width: .26, strength: .5 },
-    rings: [ring(0, .45, .05, .34, 8, 3, '#c08850', '#8c6242'), ring(1, .5, .14, .24, 20, 7, '#7c6a58', '#5c5048')],
+    nebula: { seed: 118, colours: ['#4a3626', '#3a3a3c', '#2c3a4a'], angle: -.7, width: .4, strength: .7 },
+    plasma: { reach: 3300, power: .85, side: .5, stretch: .17, turn: 4.2 },
+    rings: [],
   },
 ];
