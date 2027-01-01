@@ -79,9 +79,9 @@ svg{position:absolute;left:0;bottom:0;width:100%;pointer-events:none;opacity:0}#
   function draw() {
     const w = stage.clientWidth, h = stage.clientHeight, u = w / 600, f = flight.at, m = menu.at;
     // flying: the chosen rock travels to its place on screen while the sky grows around it
-    const e = still.matches ? 0 : ramp(f, 0, 1), zoom = view.zoom * (1 + e * 5), rx = ROCK.x * u, ry = ROCK.y * u, sx = view.x + rx * view.zoom, sy = view.y + ry * view.zoom, ty = Math.max(h - 870 * u, Math.min(430 * u, h * .25)), px = sx + (w / 2 - sx) * ramp(e, 0, .6), py = sy + (ty - sy) * ramp(e, 0, .6);
+    const e = still.matches ? 0 : ramp(f, 0, 1), zoom = view.zoom * (1 + e * 5), rx = ROCK.x * u, ry = ROCK.y * u, sx = view.x + rx * view.zoom, sy = view.y + ry * view.zoom, cover = Math.max(1, h / (1300 * u)), ty = Math.max(h - 870 * u * cover, Math.min(430 * u, h * .25)), px = sx + (w / 2 - sx) * ramp(e, 0, .6), py = sy + (ty - sy) * ramp(e, 0, .6);
     sky.style.transform = `translate(${px - rx * zoom}px,${py - ry * zoom}px) scale(${zoom})`;
-    const near = still.matches ? 1 : .45 + .55 * ramp(f, .3, .75), open = (290 + 2400 * ramp(f, .75, .92)) * u;
+    const near = cover * (still.matches ? 1 : .45 + .55 * ramp(f, .3, .75)), open = (290 + 2400 * ramp(f, .75, .92)) * u;
     rock.style.maskImage = rock.style.webkitMaskImage = f < 1 && !still.matches ? `radial-gradient(circle at 50% 33.08%, #000 ${open * .4}px, transparent ${open}px)` : 'none'; rock.style.opacity = ramp(f, .4, .75); rock.style.transform = `translate(${w / 2 - 300 * u * near}px,${ty - 430 * u * near}px) scale(${near})`; sky.style.opacity = 1 - ramp(f, .88, .98);
     $('low').style.opacity = ramp(m, 0, .75); if (!still.matches) $('low').style.transform = `translate(${(m - 1) * 22}%,${(1 - m) * 24}%)`;
     words.forEach((b, i) => { const t = ramp(m, .3 + i * .1, .68 + i * .1); b.style.opacity = t * (picked && picked !== b ? .25 : 1); b.style.transform = still.matches ? '' : `translateY(${(1 - t) * 22}px)`; });
@@ -129,7 +129,7 @@ svg{position:absolute;left:0;bottom:0;width:100%;pointer-events:none;opacity:0}#
     if (e.type === 'pointerup' && !t.onWord && performance.now() - t.down < 350) tap();
   }
   addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
-  $('words').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !dragged) pick(b); });
+  $('words').addEventListener('click', e => { const b = e.target.closest('button'); if (b && (!dragged || !e.detail)) pick(b); });   // detail is 0 for the keyboard
   stage.addEventListener('contextmenu', e => e.preventDefault());
   stage.addEventListener('wheel', e => { e.preventDefault(); if (flight.to) return; moved = true; const p = spot(e); zoomAt(p.x, p.y, Math.exp(-e.deltaY * .0022)); }, { passive: false });
   addEventListener('keydown', e => { if (e.target === stage && e.key === 'Enter') tap(); if (e.key === 'Escape') { stage.focus(); flight.to ? go(flight, 0) : go(menu, 0); } });
