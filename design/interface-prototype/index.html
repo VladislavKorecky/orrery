@@ -20,14 +20,16 @@ svg{position:absolute;left:0;bottom:0;width:100%;pointer-events:none;opacity:0}#
 #day{opacity:0;transform:translateY(16px)}
 #date{margin:0 0 4.2cqw;font:var(--weight) calc(4.5cqw*var(--k)*var(--less))/1.2 var(--ui);color:var(--dim)}
 #note{margin:0;font:var(--weight) var(--size)/var(--line) var(--body);color:var(--main)}
-#change{display:block;margin:2.6cqw 0 5.3cqw}
+#hint{margin:0;padding-bottom:7cqw;font:var(--weight) calc(4.5cqw*var(--k)*var(--less))/1.65 var(--ui);color:var(--main);text-shadow:0 0 12px #050507,0 0 4px #050507;opacity:0;transition:opacity .9s;pointer-events:none}#hint.on{opacity:1}
+#edit{display:block;margin:2.6cqw 0 5.3cqw}
 :focus-visible{outline:1.5px solid #b3a88d;outline-offset:2px;border-radius:4px}
 </style></head><body>
 <main tabindex="0" aria-label="The sky. Press Enter to show or hide the controls.">
 <img id="sky" src="sky.jpg" alt="A solar system of small rocks orbiting a yellow sun"><img id="rock" src="day.jpg" alt="">
 <svg id="high" viewBox="0 482 600 818" preserveAspectRatio="none"></svg><svg id="low" viewBox="0 820 600 480" preserveAspectRatio="none"></svg>
-<div id="day" class="panel" inert><p id="date">14 April 2026</p><p id="note"></p><button id="change">Change</button></div>
-<div id="words" class="panel" inert><button id="add">Add a rock</button><div id="more"><button>Draw one</button><button id="find">Find a day</button><button>Other suns</button></div></div>
+<div id="day" class="panel" inert><p id="date">14 April 2026</p><p id="note"></p><button id="edit">Edit</button></div>
+<p id="hint" class="panel">Drag to look around<br>Tap for the controls</p>
+<div id="words" class="panel" inert><button id="add">New day</button><div id="more"><button id="find">Find a day</button><button>Change system</button></div></div>
 </main>
 <script>
 {
@@ -62,7 +64,7 @@ svg{position:absolute;left:0;bottom:0;width:100%;pointer-events:none;opacity:0}#
   const pen = document.createElement('canvas').getContext('2d'), low = f => { pen.font = `300 400px "${f}"`; return pen.measureText('x').actualBoundingBoxAscent / 400; };
   function letter() {
     const LESS = .93, weight = WEIGHT, scale = SCALE, main = TINT.words, dim = TINT.quiet, k = (.5 / low(UI)) ** .8 * scale; pen.font = `${weight} ${27 * k * LESS}px "${UI}"`;
-    const room = (500 - ['Draw one', 'Find a day', 'Other suns'].reduce((t, w) => t + pen.measureText(w).width, 0)) / 2, s = stage.style;
+    const room = (500 - ['Find a day', 'Change system'].reduce((t, w) => t + pen.measureText(w).width, 0)) / 2, s = stage.style;
     s.setProperty('--ui', `"${UI}"`); s.setProperty('--body', `"${BODY}"`); s.setProperty('--k', k); s.setProperty('--less', LESS); s.setProperty('--gap', Math.min(42, room) / 6 + 'cqw'); s.setProperty('--size', 30.4 * (.5 / low(BODY)) ** .8 / 6 * scale + 'cqw');
     s.setProperty('--line', 7.167 * (scale * .85 + .15) + 'cqw'); s.setProperty('--weight', weight); s.setProperty('--main', main); s.setProperty('--dim', dim);
   }
@@ -104,7 +106,7 @@ svg{position:absolute;left:0;bottom:0;width:100%;pointer-events:none;opacity:0}#
   function zoomAt(x, y, by) { const old = view.zoom; view.zoom = clampZoom(old * by); const k = view.zoom / old; view.x = x - (x - view.x) * k; view.y = y - (y - view.y) * k; place(); }
   function coast(vx, vy) { if (still.matches) return; let t = performance.now(); const run = n => { const dt = Math.min(40, n - t); t = n; view.x += vx * dt; view.y += vy * dt; place(); const f = Math.exp(-dt / 260); vx *= f; vy *= f; if (Math.hypot(vx, vy) > .02) glide = requestAnimationFrame(run); }; glide = requestAnimationFrame(run); }
   stage.addEventListener('pointerdown', e => {
-    if (e.button) return; fingers.set(e.pointerId, spot(e)); cancelAnimationFrame(glide); dragged = false;
+    if (e.button) return; fingers.set(e.pointerId, spot(e)); cancelAnimationFrame(glide); dragged = false; quiet();
     if (fingers.size > 1) { touch = null; if (fingers.size === 2) pinch = spread(); return; }
     touch = { id: e.pointerId, start: spot(e), last: spot(e), down: performance.now(), time: performance.now(), vx: 0, vy: 0, onWord: !!e.target.closest('.panel button') };
   });
@@ -132,7 +134,11 @@ svg{position:absolute;left:0;bottom:0;width:100%;pointer-events:none;opacity:0}#
   $('words').addEventListener('click', e => { const b = e.target.closest('button'); if (b && (!dragged || !e.detail)) pick(b); });   // detail is 0 for the keyboard
   stage.addEventListener('contextmenu', e => e.preventDefault());
   stage.addEventListener('wheel', e => { e.preventDefault(); if (flight.to) return; moved = true; const p = spot(e); zoomAt(p.x, p.y, Math.exp(-e.deltaY * .0022)); }, { passive: false });
-  addEventListener('keydown', e => { if (e.target === stage && e.key === 'Enter') tap(); if (e.key === 'Escape') { stage.focus(); flight.to ? go(flight, 0) : go(menu, 0); } });
+  // The hint: this mock-up shows it on every visit, the app only on the first and after 14 days away
+  let fadeOut = setTimeout(() => { if (!menu.to && !flight.to && !moved) { $('hint').classList.add('on'); fadeOut = setTimeout(quiet, 9000); } }, 1100);
+  function quiet() { clearTimeout(fadeOut); $('hint').classList.remove('on'); }
+
+  addEventListener('keydown', e => { quiet(); if (e.target === stage && e.key === 'Enter') tap(); if (e.key === 'Escape') { stage.focus(); flight.to ? go(flight, 0) : go(menu, 0); } });
   let was = null;
   new ResizeObserver(() => {
     const w = stage.clientWidth, h = stage.clientHeight, k = w / 600;

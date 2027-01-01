@@ -2,7 +2,7 @@
 
 The sky is the picture, and the interface is a thin layer of the same dust on top of it. It borrows its colours from the system it is shown over, takes as little room as possible, and is hidden until asked for.
 
-The prototype in [`design/interface-prototype`](../design/interface-prototype) shows the controls and an open day over the yellow sun, and holds the exact sizes, colours and timings. Serve the repository root with any static file server and open `/design/interface-prototype/`. It is a mock-up: the sky is a still picture, rocks cannot be tapped, "Find a day" always opens the same one, the other controls do nothing, and the hint is missing.
+The prototype in [`design/interface-prototype`](../design/interface-prototype) shows the controls and an open day over the yellow sun, and holds the exact sizes, colours and timings. Serve the repository root with any static file server and open `/design/interface-prototype/`. It is a mock-up: the sky is a still picture, rocks cannot be tapped, "Find a day" always opens the same one, the other controls do nothing, and the hint appears on every visit.
 
 ![The sky at rest, the controls, and an old day](images/interface.jpg)
 
@@ -14,9 +14,9 @@ The prototype in [`design/interface-prototype`](../design/interface-prototype) s
 - **Tapping the sky** while a day is open closes it and returns to the sky.
 - While the [opening glide](sky.md#view-and-motion) runs, a tap only skips it.
 
-The controls are words in two rows at the bottom left: "Add a rock" large, and below it "Draw one", "Find a day" and "Other suns". There are no icons, buttons with outlines, or panels. Each word has a touch area at least 44 px high, whatever its size.
+The controls are words in two rows at the bottom left: "New day" large, and below it "Find a day" and "Change system". "New day" is the only way in to [adding a rock](product.md#adding-a-rock), whether it is confirmed as it comes or drawn by hand. There are no icons, buttons with outlines, or panels. Each word has a touch area at least 44 px high, whatever its size.
 
-An open day shows the rock in its place in the sky, with the date, the note and "Change" below it.
+An open day shows the rock in its place in the sky, with the date, the note and "Edit" below it.
 
 ## Hint
 
@@ -49,15 +49,15 @@ Each system lends the interface its own colours: the haze uses the two main colo
 
 Two typefaces, both thin (weight 200) and both with Czech characters:
 
-- **Josefin Sans** for controls, dates and titles.
+- **Josefin Sans** for controls, dates, titles and the hint.
 - **Work Sans** for notes. Josefin's lowercase is too small for comfortable reading in longer texts.
 
-On a phone 390 px wide, "Add a rock" is 30 px, and the small words, dates and notes are 16 px. The app serves the font files itself instead of loading them from another company's server.
+On a phone 390 px wide, "New day" is 30 px, and the small words, dates, notes and the hint are 16 px. The app serves the font files itself instead of loading them from another company's server.
 
 ## Open questions
 
-- What happens after "Add a rock", including undo and a day that already has a rock?
-- How do drawing, back-dating, searching and moving between systems look?
+- What happens after "New day": how the finished rock is shown, confirmed or changed, how it is undone, and what a day that already has a rock looks like?
+- How do back-dating, searching and moving between systems look?
 - How do the sizes and the layout change on a desktop screen, and how are the controls reached with a keyboard or a screen reader?
 - Is weight 200 readable on a dim phone in a dark room?
 - How large must a rock be on screen to count as hittable?

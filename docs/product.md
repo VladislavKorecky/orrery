@@ -17,10 +17,12 @@ One day is one rock. A rock has:
 
 ## Adding a rock
 
-- **Quick:** adds a small rock with a random shape, a random palette colour and no note, without asking for anything. It is saved straight away.
-- **Full:** draw the shape, pick a colour, set the size, write a note.
+There is one path. It opens with a finished rock: small, with a random shape, a random palette colour and no note.
 
-A quick rock is a complete rock. It can be given a drawn shape, another size or a note later.
+- **Confirm it** as it is, without deciding anything.
+- **Or make it your own** first: draw the shape, pick a colour, set the size, write a note.
+
+The rock is saved when it is confirmed. A rock confirmed as it was is a complete rock, and can be given a drawn shape, another size or a note later.
 
 If the current day already has a rock, the app offers to edit it instead of adding another.
 
