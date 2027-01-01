@@ -71,16 +71,18 @@ svg{position:absolute;left:0;bottom:0;width:100%;pointer-events:none;opacity:0}#
   const ramp = (x, a, b) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
   const menu = { at: 0, to: 0, pace: 110 }, flight = { at: 0, to: 0, pace: 260 }; let picked = null, frame = 0, last = 0, turn = 0;
   const view = { x: 0, y: 0, zoom: 1 }; let moved = false, glide = 0;
+  const clampZoom = z => Math.min(2.6, Math.max(stage.clientWidth / sky.offsetWidth, stage.clientHeight / sky.offsetHeight, z));
   function place() {
     const w = stage.clientWidth, h = stage.clientHeight, W = sky.offsetWidth, H = sky.offsetHeight;
-    view.zoom = Math.min(2.6, Math.max(w / W, h / H, view.zoom)); view.x = Math.min(0, Math.max(w - W * view.zoom, view.x)); view.y = Math.min(0, Math.max(h - H * view.zoom, view.y)); draw();
+    view.zoom = clampZoom(view.zoom); view.x = Math.min(0, Math.max(w - W * view.zoom, view.x)); view.y = Math.min(0, Math.max(h - H * view.zoom, view.y)); draw();
   }
   function draw() {
     const w = stage.clientWidth, h = stage.clientHeight, u = w / 600, f = flight.at, m = menu.at;
     // flying: the chosen rock travels to its place on screen while the sky grows around it
-    const e = still.matches ? 0 : ramp(f, 0, 1), zoom = view.zoom * (1 + e * 5), rx = ROCK.x * u, ry = ROCK.y * u, sx = view.x + rx * view.zoom, sy = view.y + ry * view.zoom, ty = Math.min(430 * u, h * .25), px = sx + (w / 2 - sx) * ramp(e, 0, .6), py = sy + (ty - sy) * ramp(e, 0, .6);
+    const e = still.matches ? 0 : ramp(f, 0, 1), zoom = view.zoom * (1 + e * 5), rx = ROCK.x * u, ry = ROCK.y * u, sx = view.x + rx * view.zoom, sy = view.y + ry * view.zoom, ty = Math.max(h - 870 * u, Math.min(430 * u, h * .25)), px = sx + (w / 2 - sx) * ramp(e, 0, .6), py = sy + (ty - sy) * ramp(e, 0, .6);
     sky.style.transform = `translate(${px - rx * zoom}px,${py - ry * zoom}px) scale(${zoom})`;
-    const near = still.matches ? 1 : .45 + .55 * ramp(f, .3, 1); rock.style.opacity = ramp(f, .4, .8); rock.style.transform = `translate(${w / 2 - 300 * u * near}px,${ty - 430 * u * near}px) scale(${near})`; sky.style.opacity = 1 - ramp(f, .75, .95);
+    const near = still.matches ? 1 : .45 + .55 * ramp(f, .3, .75), open = (290 + 2400 * ramp(f, .75, .92)) * u;
+    rock.style.maskImage = rock.style.webkitMaskImage = f < 1 && !still.matches ? `radial-gradient(circle at 50% 33.08%, #000 ${open * .4}px, transparent ${open}px)` : 'none'; rock.style.opacity = ramp(f, .4, .75); rock.style.transform = `translate(${w / 2 - 300 * u * near}px,${ty - 430 * u * near}px) scale(${near})`; sky.style.opacity = 1 - ramp(f, .88, .98);
     $('low').style.opacity = ramp(m, 0, .75); if (!still.matches) $('low').style.transform = `translate(${(m - 1) * 22}%,${(1 - m) * 24}%)`;
     words.forEach((b, i) => { const t = ramp(m, .3 + i * .1, .68 + i * .1); b.style.opacity = t * (picked && picked !== b ? .25 : 1); b.style.transform = still.matches ? '' : `translateY(${(1 - t) * 22}px)`; });
     const d = ramp(f, .72, 1); $('high').style.opacity = ramp(f, .5, .95); $('day').style.opacity = d; $('day').style.transform = still.matches ? '' : `translateY(${(1 - d) * 16}px)`;
@@ -93,16 +95,16 @@ svg{position:absolute;left:0;bottom:0;width:100%;pointer-events:none;opacity:0}#
   }
   const go = (v, to) => { v.to = to; if (!frame) { last = performance.now(); frame = requestAnimationFrame(step); } };
   function openDay() { const [lang, text] = NOTES[turn++ % 2]; $('note').lang = lang; $('note').textContent = text; cancelAnimationFrame(glide); go(flight, 1); }
-  function pick(b) { if (picked) return; picked = b; draw(); setTimeout(() => { go(menu, 0); if (b.id === 'find') openDay(); setTimeout(() => { picked = null; draw(); }, 600); }, 260); }
+  function pick(b) { if (picked) return; picked = b; draw(); setTimeout(() => { if ($('words').contains(document.activeElement)) stage.focus(); go(menu, 0); if (b.id === 'find') openDay(); setTimeout(() => { picked = null; draw(); }, 600); }, 260); }
   function tap() { if (picked) return; if (flight.to) go(flight, 0); else go(menu, menu.to ? 0 : 1); }
 
   // Gestures: drag moves, two fingers zoom, a short tap shows or hides the controls, or leaves a day
-  const fingers = new Map(); let touch = null, pinch = null;
+  const fingers = new Map(); let touch = null, pinch = null, dragged = false;
   const spot = e => { const b = stage.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; }, spread = () => { const [a, b] = [...fingers.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
-  function zoomAt(x, y, by) { const old = view.zoom; view.zoom *= by; place(); const k = view.zoom / old; view.x = x - (x - view.x) * k; view.y = y - (y - view.y) * k; place(); }
+  function zoomAt(x, y, by) { const old = view.zoom; view.zoom = clampZoom(old * by); const k = view.zoom / old; view.x = x - (x - view.x) * k; view.y = y - (y - view.y) * k; place(); }
   function coast(vx, vy) { if (still.matches) return; let t = performance.now(); const run = n => { const dt = Math.min(40, n - t); t = n; view.x += vx * dt; view.y += vy * dt; place(); const f = Math.exp(-dt / 260); vx *= f; vy *= f; if (Math.hypot(vx, vy) > .02) glide = requestAnimationFrame(run); }; glide = requestAnimationFrame(run); }
   stage.addEventListener('pointerdown', e => {
-    if (e.button) return; fingers.set(e.pointerId, spot(e)); cancelAnimationFrame(glide);
+    if (e.button) return; fingers.set(e.pointerId, spot(e)); cancelAnimationFrame(glide); dragged = false;
     if (fingers.size > 1) { touch = null; if (fingers.size === 2) pinch = spread(); return; }
     touch = { id: e.pointerId, start: spot(e), last: spot(e), down: performance.now(), time: performance.now(), vx: 0, vy: 0, onWord: !!e.target.closest('.panel button') };
   });
@@ -110,22 +112,34 @@ svg{position:absolute;left:0;bottom:0;width:100%;pointer-events:none;opacity:0}#
     if (!fingers.has(e.pointerId)) return; const p = spot(e); fingers.set(e.pointerId, p);
     if (pinch && fingers.size === 2) { const n = spread(); if (!flight.to) { zoomAt(n.x, n.y, n.d / pinch.d); view.x += n.x - pinch.x; view.y += n.y - pinch.y; place(); moved = true; } pinch = n; return; }
     if (!touch || touch.id !== e.pointerId) return; const t = performance.now();
-    if (!touch.dragging) { if (Math.hypot(p.x - touch.start.x, p.y - touch.start.y) > 9) { touch.dragging = true; touch.last = p; touch.time = t; } return; }
+    if (!touch.dragging) { if (Math.hypot(p.x - touch.start.x, p.y - touch.start.y) > 9) { touch.dragging = dragged = true; touch.last = p; touch.time = t; } return; }
     if (flight.to) return;
     const dt = Math.max(1, t - touch.time), dx = p.x - touch.last.x, dy = p.y - touch.last.y; moved = true; view.x += dx; view.y += dy; place(); touch.vx = touch.vx * .6 + dx / dt * .4; touch.vy = touch.vy * .6 + dy / dt * .4; touch.last = p; touch.time = t;
   });
   function lift(e) {
-    if (!fingers.delete(e.pointerId)) return; if (pinch) { if (fingers.size < 2) pinch = null; return; }
+    if (!fingers.delete(e.pointerId)) return; 
+    if (pinch) {
+      if (fingers.size > 1) { pinch = spread(); return; }
+      pinch = null;                                   // the finger that stays goes on dragging, and can no longer tap
+      for (const [id, p] of fingers) touch = { id, start: p, last: p, down: 0, time: performance.now(), vx: 0, vy: 0, dragging: true };
+      return;
+    }
     if (!touch || touch.id !== e.pointerId) return; const t = touch; touch = null;
     if (t.dragging) { if (!flight.to && performance.now() - t.time < 60) coast(t.vx, t.vy); return; }
     if (e.type === 'pointerup' && !t.onWord && performance.now() - t.down < 350) tap();
   }
   addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
-  $('words').addEventListener('click', e => { const b = e.target.closest('button'); if (b) pick(b); });
+  $('words').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !dragged) pick(b); });
   stage.addEventListener('contextmenu', e => e.preventDefault());
   stage.addEventListener('wheel', e => { e.preventDefault(); if (flight.to) return; moved = true; const p = spot(e); zoomAt(p.x, p.y, Math.exp(-e.deltaY * .0022)); }, { passive: false });
-  stage.addEventListener('keydown', e => { if (e.target === stage && e.key === 'Enter') tap(); if (e.key === 'Escape') { stage.focus(); flight.to ? go(flight, 0) : go(menu, 0); } });
-  new ResizeObserver(() => { if (!moved) { const k = stage.clientWidth / 600; view.zoom = 1; view.x = -220 * k; view.y = stage.clientHeight * .4 - 750 * k; } place(); }).observe(stage);
+  addEventListener('keydown', e => { if (e.target === stage && e.key === 'Enter') tap(); if (e.key === 'Escape') { stage.focus(); flight.to ? go(flight, 0) : go(menu, 0); } });
+  let was = null;
+  new ResizeObserver(() => {
+    const w = stage.clientWidth, h = stage.clientHeight, k = w / 600;
+    if (!moved || !was) { view.zoom = 1; view.x = -220 * k; view.y = h * .4 - 750 * k; }
+    else { const by = w / was.w; view.x = w / 2 - (was.w / 2 - view.x) * by; view.y = h / 2 - (was.h / 2 - view.y) * by; }
+    was = { w, h }; place();
+  }).observe(stage);
 
   Promise.all([UI, BODY].flatMap(f => ['Add', 'řěů'].map(t => document.fonts.load(`300 40px "${f}"`, t)))).catch(() => {}).then(() => { letter(); document.body.dataset.ready = 1; });
 }
