@@ -51,7 +51,7 @@ The view can be zoomed, panned and tilted, from almost level with the orbits to 
 
 The app opens on the whole current system, holds it for a moment, then glides in to the newest rock. A tap skips the glide. Before the first rock, the sky shows the sun, the stars, the nebula and the faint line of the first orbit, with no glide.
 
-Rocks move along their orbits. Positions are calculated, not simulated: a rock's position depends only on its slot and the current time. There is no gravity or collision physics.
+Rocks drift along their orbits so slowly that the movement shows only after watching for a few seconds. Inner orbits take minutes, outer ones much longer. Positions are calculated, not simulated: a rock's position depends only on its slot and the current time. There is no gravity or collision physics.
 
 ## Style
 
@@ -67,7 +67,7 @@ Thin strokes need a minimum thickness in proportion to the rock. The fill, shado
 
 ## Performance
 
-A mid-range phone is the target, for frame rate as well as heat and battery. Only one system is shown at a time, so the reference load is 1,000 rocks. Working assumptions, to be checked by the prototype:
+An iPhone is the target, in Chrome and opened from the home screen, for frame rate as well as heat and battery. Only one system is shown at a time, so the reference load is 1,000 rocks. Working assumptions, to be checked by the prototype:
 
 - 1,000 moving rocks are feasible when drawn in batches on the GPU.
 - Unique hand-drawn shapes are the main rendering cost. Distant rocks can use a simplified form.
@@ -77,8 +77,7 @@ A mid-range phone is the target, for frame rate as well as heat and battery. Onl
 
 ## Open questions
 
-- How does the owner move between systems?
-- How fast do rocks move, and how does speed change with distance? Rocks on one orbit must not catch up with each other, although real ones speed up near the sun.
+- What are the exact speeds, and how do they change with distance? Rocks on one orbit must not catch up with each other, although real ones speed up near the sun.
 - How are hollow and open drawings shaded? They must keep their gaps and not turn into solid shapes.
 - How does a new rock enter the sky, and how does a ring appear?
 - How does the sky behave when the system asks for reduced motion?
