@@ -8,7 +8,7 @@ Orrery is a virtual model of a solar system in which every body is a day of your
 
 The system starts out empty. Every day you show up, you add one rock, and it stays in orbit for good. After a thousand rocks the system is complete, and a new one begins around a different sun. Showing up means doing at least one thing right, even if it's one page read or one push-up.
 
-You draw the rock's shape, choose its size by how the day went, and can leave a note. A great day might become a large rock, a barely rescued one a tiny rock. When you're out of energy, one tap adds a small random one.
+You draw the rock's shape, choose its size by how the day went, and can leave a note. A great day might become a large rock, a barely rescued one a tiny rock. When you're out of energy, you can add a small random one without deciding anything.
 
 It's the last step of an evening reflection. Zoom out to see everything you've built up, or tap any rock for a glimpse of a random day from your past.
 
@@ -27,4 +27,5 @@ Designed, not built. Orrery will be an installable web app for one person, self-
 - [Principles](docs/principles.md): design rules and scope; read before proposing or designing a feature
 - [Product](docs/product.md): exact behaviour of adding, editing, back-dating and revisiting rocks
 - [Sky](docs/sky.md): the solar systems, layout, art style and performance, with reference images; read before visual or rendering work
+- [Interface](docs/interface.md): controls, gestures, tints and lettering, with reference images; read before designing or building a screen
 - [Architecture](docs/architecture.md): data, hosting and security constraints; read before choosing the stack or changing stored data

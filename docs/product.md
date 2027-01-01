@@ -17,7 +17,7 @@ One day is one rock. A rock has:
 
 ## Adding a rock
 
-- **Quick:** one tap adds a small rock with a random shape, a random palette colour and no note. It is saved straight away.
+- **Quick:** adds a small rock with a random shape, a random palette colour and no note, without asking for anything. It is saved straight away.
 - **Full:** draw the shape, pick a colour, set the size, write a note.
 
 A quick rock is a complete rock. It can be given a drawn shape, another size or a note later.
@@ -40,6 +40,6 @@ Back-dated rocks look like any other rock.
 
 ## Revisiting
 
-Tapping a rock shows its shape, date and note. Because rocks are not labelled in the sky, this works as a glimpse of a random past day.
+Tapping a rock that is large enough on screen shows its shape, date and note (see [Interface](interface.md#controls)). Because rocks are not labelled in the sky, this works as a glimpse of a random past day.
 
 Finding a specific date is a secondary need, served by search. It covers dates and note text.
