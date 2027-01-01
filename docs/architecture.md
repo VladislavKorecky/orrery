@@ -1,6 +1,14 @@
 # Architecture
 
-The technology stack is not chosen. This document holds the constraints that the choice has to meet.
+## Stack
+
+- **Language:** TypeScript throughout.
+- **Interface:** Svelte.
+- **Sky:** WebGL. The phone prototype settles the exact rendering approach.
+- **Server:** a small Node server that also serves the built interface.
+- **Database:** SQLite, a single file in the data folder.
+
+Everything runs in one container.
 
 ## Shape
 
@@ -20,9 +28,10 @@ The stored truth is the list of rocks and their properties, as listed in [Produc
 - The slot is stored with the rock, because it cannot be derived from the date. The server allocates it atomically.
 - The date is a calendar date. The device works it out from its own clock and the 04:00 boundary, because the server's time zone may differ.
 - Dates and slots are both unique, and repeating the same add request has no further effect. A different add for a taken date, or an edit based on an outdated version, is reported as a conflict and never overwrites silently.
-- Undoing a new rock frees its date and slot, but the server remembers its ID as undone, so a delayed retry of the original add cannot bring it back. Undo is refused if the rock has been edited or another rock has been added in the meantime, so slots never have holes.
+- Undoing a new rock frees its date and slot, but the server remembers its ID as undone, so a delayed retry of the original add cannot bring it back. Undo is refused if another rock has been added in the meantime, so slots never have holes, or if it is based on an outdated version of the rock.
+- The device works out the 04:00 at which undo ends and sends it with the add request. The server stores it and refuses a later undo.
 
-The rocks cannot be recreated if lost, so backup and a tested restore are part of the first release.
+The rocks cannot be recreated if lost. Automatic backup and a tested restore follow after the first release; until then the data folder on the NAS is the only copy.
 
 ## Hosting
 
@@ -35,15 +44,15 @@ The server runs on a home NAS whose Docker interface only accepts a pasted Compo
 - TLS is terminated by an existing reverse proxy in front of the container.
 - Irreplaceable data lives in a bind mount. Backups are consistent snapshots or exports, never copies of live database files, and restoring must work without a shell.
 
-This repository is private, so the NAS needs either credentials to fetch the code or a prebuilt image from a registry it can access.
+This repository is meant to be public, so the NAS needs no credentials. GitHub Actions builds the image and publishes it to GitHub's container registry, and the Compose file refers to it.
+
+The app is reachable from the internet over HTTPS.
 
 ## Security
 
-Notes are personal. The app requires a login, and nothing on the server is readable without it. Unsaved work kept on a device is shown only after login, and logging out warns before discarding it. Notes, secrets and database files never enter this repository.
+Notes are personal. The app requires a login, and no rock or note is readable without it. The login is a single password, set as a secret in the Compose file. A session lasts one year and renews with every visit. Repeated failed attempts are limited. Unsaved work kept on a device is shown only after login, and logging out warns before discarding it. Notes, secrets and database files never enter this repository.
 
 ## Open questions
 
-- Which rendering approach, frontend, backend and database?
-- How does the single user log in, and how long does a session last?
-- How does the code reach the NAS?
+- Which rendering approach does the sky use within WebGL?
 - Where do backups go, and how often?

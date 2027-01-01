@@ -20,7 +20,7 @@ That is why the sky only ever grows. There is no streak, because a streak falls 
 
 ## Status
 
-Designed, not built. Orrery will be an installable web app for one person, self-hosted on a home NAS. Work is tracked in GitHub Issues.
+Designed, not built. Orrery will be an installable web app for one person, self-hosted on a home NAS. The first release covers the first solar system, login, adding and drawing rocks, and revisiting a day. Editing, back-dating, search and backups follow. Work is tracked in GitHub Issues.
 
 ## Documentation
 
@@ -28,4 +28,4 @@ Designed, not built. Orrery will be an installable web app for one person, self-
 - [Product](docs/product.md): exact behaviour of adding, editing, back-dating and revisiting rocks
 - [Sky](docs/sky.md): the solar systems, layout, art style and performance, with reference images; read before visual or rendering work
 - [Interface](docs/interface.md): controls, gestures, tints and lettering, with reference images; read before designing or building a screen
-- [Architecture](docs/architecture.md): data, hosting and security constraints; read before choosing the stack or changing stored data
+- [Architecture](docs/architecture.md): stack, data, hosting and security; read before building the app or changing stored data
