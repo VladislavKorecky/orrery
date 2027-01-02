@@ -110,11 +110,13 @@ function spreadPlaces(R, orbit) {
   const total = [0];
   for (let i = 1; i <= STEPS; i++) total.push(total[i - 1] + density(i / STEPS * TAU) * (length[i] - length[i - 1]));
   const count = floor(floor(whole / 118) * (.8 + R() * .3));
+  const endOfHole = u => { let n = length.findIndex(l => l > u); while (n < STEPS && density(n / STEPS * TAU) === 0) n++; return length[n]; };
   let j = 0;
   for (let i = 0; i < count; i++) {
     const c = (i + .5 + (R() - .5) * .7) / count * total[STEPS];
     while (total[j + 1] < c) j++;
-    const u = max(length[j] + (c - total[j]) / (total[j + 1] - total[j]) * (length[j + 1] - length[j]), i ? out.at(-1) + SLOT_ROOM : 0);
+    let u = max(length[j] + (c - total[j]) / (total[j + 1] - total[j]) * (length[j + 1] - length[j]), i ? out.at(-1) + SLOT_ROOM : 0);
+    if (u < whole && density(angleAfter(length, u)) === 0) u = endOfHole(u);
     if (whole - u + (out[0] ?? u) < SLOT_ROOM) break;
     out.push(u);
   }
@@ -127,7 +129,7 @@ function fillingOrder(places, whole) {
   const order = [0], apart = (a, b) => min(abs(a - b), whole - abs(a - b));
   while (order.length < places.length) {
     let best = -1, widest = 0;
-    places.forEach((u, i) => { const room = min(...order.map(o => apart(u, places[o]))); if (room > widest) { widest = room; best = i; } });
+    places.forEach((u, i) => { const room = min(...order.map(o => apart(u, places[o]))); if (room > widest + 1e-6) { widest = room; best = i; } });
     order.push(best);
   }
   return order;

@@ -5,7 +5,7 @@ const ring = (after, middle, width, alpha, soft, seed, ...colours) => ({ after, 
 
 const SYSTEMS = [
   {
-    name: 'Yellow sun', orbitSeed: 12, slotSeed: 398, first: 190,
+    name: 'Yellow sun', orbitSeed: 12, slotSeed: 356, first: 190,
     groups: [group(3, .08, .6, 0, .012), group(4, .2, 1.8, 190, -.012), group(6, .14, 2.5, 250, .012), group(8, .18, 1.5, 330, -.012)],
     sun: { radius: 62, surface: '#fff0d6', core: '#ffe9c4', halo: '#ffc27a', haze: '#ff9b4a' },
     light: { tint: '#ffffff', amount: 0, edge: ['#ffcf8a', '#ffe2b4'], distance: '#3a2a20', orbit: '#e8b878' },
