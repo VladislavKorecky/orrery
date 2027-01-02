@@ -49,8 +49,10 @@ ask "
 "
 [ "$(docker exec "$project" stat -c %U /proc/1)" = node ] || { echo 'The server runs as root' >&2; exit 1; }
 
-# A new container with the same folder, as after an update
+# A new container with the same folder, as after an update. Stopping has to leave one complete database file.
 compose down
+files=$(docker run --rm --volume "$folder/data:/data" "$image" ls /data)
+[ "$files" = orrery.db ] || { echo "Stopping left more than the database: $files" >&2; exit 1; }
 compose up --detach
 wait_until_healthy
 ask "

@@ -23,11 +23,14 @@ If the container keeps restarting, its log says why; most likely the password is
 
 ## Reverse proxy
 
-The proxy in front ends HTTPS and forwards to `http://orrery:3000` on the Docker network `proxynet-ipv6`. Requests are at most 1 MB, and there are no WebSockets and no streaming. Without `X-Forwarded-Proto` the login works, but its cookie is not limited to HTTPS.
+The proxy in front ends HTTPS and forwards to `http://orrery:3000` on the Docker network `proxynet-ipv6`. Requests are at most 1 MB, and there are no WebSockets and no streaming. Without `X-Forwarded-Proto` the login works, but its cookie is not limited to HTTPS. If the address of the container is looked up only once, as nginx does with a plain `proxy_pass`, the proxy has to be reloaded after every update.
 
 ```nginx
 location / {
-    proxy_pass http://orrery:3000;
+    # Looks up the address again and again, because the container gets a new one with every update
+    resolver 127.0.0.11 valid=10s;
+    set $orrery http://orrery:3000;
+    proxy_pass $orrery;
     proxy_set_header Host              $host;
     proxy_set_header X-Real-IP         $remote_addr;
     proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;

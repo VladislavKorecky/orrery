@@ -16,6 +16,14 @@ const database = openDatabase(join(data, 'orrery.db'));
 const rocks = createRocks(database);
 const access = createAccess(database, password);
 
-serve({ fetch: createApp({ pages, rocks, access }).fetch, port }, () =>
+const server = serve({ fetch: createApp({ pages, rocks, access }).fetch, port }, () =>
   console.log(`Orrery runs on port ${port}`),
 );
+
+// Docker asks with SIGTERM before it stops the container. Closing the database leaves one complete file behind.
+for (const signal of ['SIGTERM', 'SIGINT'] as const)
+  process.once(signal, () => {
+    server.close();
+    database.close();
+    process.exit(0);
+  });
