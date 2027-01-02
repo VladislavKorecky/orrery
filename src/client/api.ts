@@ -1,11 +1,17 @@
-import type { Rock } from '../shared/rock.ts';
+import type { NewRock, Rock } from '../shared/rock.ts';
 
 /** The server wants a login first. */
 export class LoggedOut extends Error {}
+/** The server does not accept a request, and never will as it is. */
+export class Refused extends Error {}
+
+/** After this long without an answer, the connection counts as lost. */
+const PATIENCE = 12_000;
 
 async function ask(path: string, method = 'GET', body?: unknown): Promise<Response> {
   const response = await fetch(path, {
     method,
+    signal: AbortSignal.timeout(PATIENCE),
     ...(body === undefined
       ? {}
       : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
@@ -32,4 +38,32 @@ export async function logIn(password: string): Promise<'in' | 'wrong' | 'wait'> 
     if (error instanceof LoggedOut) return 'wrong';
     throw error;
   }
+}
+
+export async function logOut(): Promise<void> {
+  const response = await ask('/api/session', 'DELETE');
+  if (!response.ok) throw new Error(`Logging out failed: ${response.status}`);
+}
+
+/** The stored rocks do not allow a change. The rock in the way comes along, if there is one. */
+export type Conflict = { conflict: string; rock?: Rock };
+
+async function conflictOr<T>(response: Response, read: () => Promise<T>): Promise<T | Conflict> {
+  if (response.ok) return read();
+  if (response.status >= 500) throw new Error(`The server failed: ${response.status}`);
+  const { error, rock } = (await response.json()) as { error: string; rock?: Rock };
+  if (response.status === 409) return { conflict: error, rock };
+  throw new Refused(error);
+}
+
+/** Adds a rock. Repeating it after a lost answer does no harm. */
+export async function addRock(rock: NewRock): Promise<{ rock: Rock } | Conflict> {
+  const response = await ask('/api/rocks', 'POST', rock);
+  return conflictOr(response, () => response.json() as Promise<{ rock: Rock }>);
+}
+
+/** Takes back the newest rock. */
+export async function undoRock({ id, version }: Rock): Promise<'undone' | Conflict> {
+  const response = await ask(`/api/rocks/${id}?version=${version}`, 'DELETE');
+  return conflictOr(response, async () => 'undone' as const);
 }

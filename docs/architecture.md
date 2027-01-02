@@ -13,7 +13,7 @@ Everything runs in one container.
 ## Shape
 
 - An installable web app that runs in phone and desktop browsers.
-- A server that stores the rocks, so that every device shows the same sky.
+- A server that stores the rocks, so that every device shows the same sky. The app loads them again whenever it comes back into view.
 - One user.
 
 Offline use is not required, since back-dating covers evenings without a connection. Unsaved rocks and edits are still kept on the device until the server confirms them.

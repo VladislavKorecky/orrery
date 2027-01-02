@@ -1,4 +1,5 @@
 @import '@fontsource/josefin-sans/200.css';
+@import '@fontsource/work-sans/200.css';
 
 /* Colours of the yellow sun's tint, and the lettering. See docs/interface.md. */
 :root {
@@ -45,6 +46,25 @@ button {
   outline: 1.5px solid var(--quiet);
   outline-offset: 2px;
   border-radius: 4px;
+}
+
+/* Words that follow the haze, one after another */
+.word {
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 0.35s,
+    transform 0.45s ease-out;
+}
+.shown .word {
+  opacity: 1;
+  transform: none;
+  transition-delay: calc(0.14s + var(--turn, 0) * 0.07s);
+}
+@media (prefers-reduced-motion: reduce) {
+  .word {
+    transform: none;
+  }
 }
 
 /* Read aloud, but not shown */
