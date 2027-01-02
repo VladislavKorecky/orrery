@@ -9,18 +9,33 @@
     label: string;
     /** Whether the sky only stands behind the login. */
     guest?: boolean;
+    /** Whether the camera stays where it is, so that only taps count. */
+    locked?: boolean;
     sky?: Sky;
+    /** The element that takes the keyboard. */
+    stage?: HTMLElement;
+    ontouch?: () => void;
     ontap?: (spot: Spot, rock: SkyRock | undefined) => void;
   };
-  let { rocks, label, guest = false, sky = $bindable(), ontap }: Props = $props();
+  let {
+    rocks,
+    label,
+    guest = false,
+    locked = false,
+    sky = $bindable(),
+    stage = $bindable(),
+    ontouch,
+    ontap,
+  }: Props = $props();
 
   let failed = $state(false);
   let opened = false;
 
-  function start(stage: HTMLElement) {
+  function start(element: HTMLElement) {
+    stage = element;
     let made: Sky;
     try {
-      made = createSky(stage.querySelector('canvas')!);
+      made = createSky(element.querySelector('canvas')!);
     } catch (error) {
       console.error(error);
       failed = true;
@@ -28,18 +43,27 @@
     }
     sky = made;
     let caught = false;
-    const deafen = listen(stage, {
+    const deafen = listen(element, {
       touch() {
         caught = made.stop();
+        ontouch?.();
       },
       tap(spot) {
         // A touch that stops the gliding sky does nothing else.
         if (!caught && !made.skipOpening()) ontap?.(spot, made.rockAt(spot));
       },
-      drag: made.drag,
-      letGo: made.letGo,
-      zoom: made.zoom,
-      tilt: made.tilt,
+      drag(x, y) {
+        if (!locked) made.drag(x, y);
+      },
+      letGo(x, y) {
+        if (!locked) made.letGo(x, y);
+      },
+      zoom(spot, by) {
+        if (!locked) made.zoom(spot, by);
+      },
+      tilt(spot, by) {
+        if (!locked) made.tilt(spot, by);
+      },
     });
     return () => {
       deafen();
@@ -58,10 +82,14 @@
   const STEP = 60;
   function press(event: KeyboardEvent & { currentTarget: HTMLElement }) {
     if (!sky || event.ctrlKey || event.metaKey || event.altKey) return;
+    ontouch?.();
     const { clientWidth: width, clientHeight: height } = event.currentTarget;
     const middle = { x: width / 2, y: height / 2 };
     const { key, shiftKey } = event;
-    if (key === 'ArrowLeft') sky.drag(STEP, 0);
+    if (key === 'Enter') {
+      if (!sky.skipOpening()) ontap?.(middle, undefined);
+    } else if (locked) return;
+    else if (key === 'ArrowLeft') sky.drag(STEP, 0);
     else if (key === 'ArrowRight') sky.drag(-STEP, 0);
     else if (key === 'ArrowUp' && shiftKey) sky.tilt(middle, 0.08);
     else if (key === 'ArrowDown' && shiftKey) sky.tilt(middle, -0.08);
