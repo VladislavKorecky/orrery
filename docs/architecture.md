@@ -61,7 +61,7 @@ The server runs on a home NAS whose Docker interface only accepts a pasted Compo
 
 This repository is meant to be public, so the NAS needs no credentials. GitHub Actions builds the image and publishes it to GitHub's container registry, and the Compose file refers to it.
 
-The app is reachable from the internet over HTTPS.
+The app is reachable from the internet over HTTPS. Deploying and updating it is described in [Operations](operations.md).
 
 ## Security
 
