@@ -64,15 +64,16 @@ export function createStore(
     // eslint-disable-next-line svelte/prefer-svelte-reactivity -- only read, never changed
     const today = dayOf(new Date(now()));
     for (const kept of keeper.read()) {
-      const { rock, tried, refused, from } = kept;
+      const { rock, tried, lasting, from } = kept;
       // The answer to an earlier attempt may have got lost although the rock was saved. If it was changed
       // since then, the changes still have to be saved.
-      const arrived = loaded.some((other) => other.id === rock.id && sameContent(other, rock));
+      const arrived = loaded.some((other) => sameContent(other, rock));
       const stillThere = loaded.some(({ id }) => id === from);
       // A rock that nobody tried to save belongs to its day.
-      const over = !tried && !refused && rock.date !== today;
+      const over = !tried && !lasting && !from && rock.date !== today;
       if (arrived || stillThere || over) keeper.remove(rock.id);
-      else if (from) keeper.put({ ...kept, from: undefined });
+      // The undoing got through after all, so this is the only copy left. It no longer depends on its day.
+      else if (from) keeper.put({ ...kept, from: undefined, lasting: kept.own });
     }
     unsaved = keeper.read();
   }
@@ -112,7 +113,7 @@ export function createStore(
     if (error instanceof LoggedOut) return leave();
     if (!(error instanceof Refused)) return { outcome: 'offline', kept };
     // Its date may be the reason, so the next attempt may choose it anew.
-    return { outcome: 'refused', kept: keep({ ...kept, tried: false, refused: true }) };
+    return { outcome: 'refused', kept: keep({ ...kept, tried: false, lasting: true }) };
   }
 
   return {
@@ -209,7 +210,7 @@ export function createStore(
         }
       } catch (error) {
         if (!(error instanceof LoggedOut)) return 'offline';
-        forget(loose.id);
+        // The copy stays. An earlier attempt may have got through, which shows after the login.
         leave();
         return 'logged out';
       }

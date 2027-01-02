@@ -7,8 +7,8 @@ export type Unsaved = {
   own: boolean;
   /** Whether saving was tried, which fixes its date. */
   tried: boolean;
-  /** Whether the server refused it, so that it needs another date. It is kept when its day is over. */
-  refused?: boolean;
+  /** Whether it stays when its day is over, because the server lasting it or has undone it already. */
+  lasting?: boolean;
   /** The stored rock that it came loose from, as long as it is not certain that this one was undone. */
   from?: string;
 };
@@ -60,8 +60,8 @@ export type Keeper = ReturnType<typeof createKeeper>;
 /** What was kept by an older version, or damaged, is left out instead of breaking the app. */
 function check(kept: Unsaved): Unsaved[] {
   try {
-    const { own, tried, refused, from } = kept;
-    return [{ rock: readNewRock(kept.rock), own, tried, refused, from }];
+    const { own, tried, lasting, from } = kept;
+    return [{ rock: readNewRock(kept.rock), own, tried, lasting, from }];
   } catch {
     return [];
   }

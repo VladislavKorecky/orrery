@@ -254,7 +254,10 @@
 
   /** Every change is kept on the device right away. */
   function change(changes: Partial<NewRock>) {
-    fresh = store.keep({ ...fresh!, rock: { ...fresh!.rock, ...changes }, own: true });
+    now = new Date();
+    // Until saving is tried, the rock belongs to the day on which it was last changed.
+    const day = fresh!.tried ? {} : dated();
+    fresh = store.keep({ ...fresh!, rock: { ...fresh!.rock, ...changes, ...day }, own: true });
     sky?.reshape(fresh.rock);
   }
 
@@ -328,6 +331,7 @@
       trouble = 'The other rock was changed just now';
     } else if (result.outcome === 'undone') {
       // The day is free again, so the rock can be placed after all.
+      await tick();
       startPlacing(result.kept);
     } else if (result.outcome !== 'logged out') trouble = TROUBLES[result.outcome];
   }

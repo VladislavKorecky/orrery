@@ -403,6 +403,7 @@ export function createSky(canvas: HTMLCanvasElement) {
     /** Lets a rock float over the sky. It comes in from below, or out of its slot if it was there before. */
     hold(look: HeldRock, from: 'below' | 'slot' = 'below') {
       const at = { x: size.width / 2, y: size.height * 1.15 };
+      held = null; // The next slot is counted anew.
       held = {
         look,
         at,

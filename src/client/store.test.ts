@@ -281,6 +281,41 @@ describe('the store', () => {
     expect(store.waiting?.rock.note).toBe('Socks');
   });
 
+  it('keeps such a rock also when it only notices on another day', async () => {
+    const store = open();
+    await store.load();
+    const { rock } = (await store.save(draft({ note: 'Socks' }, true))) as { rock: Rock };
+    const undo = api.undoRock;
+    api.undoRock = async (gone) => {
+      await undo(gone);
+      throw new TypeError('network');
+    };
+    await store.undo(rock);
+    // Trying again fails as well, because the session has ended.
+    api.undoRock = fail(new LoggedOut());
+    expect(await store.undo(rock)).toBe('logged out');
+    now = new Date(2027, 0, 3, 22);
+    await store.load();
+    await store.load();
+    expect(store.waiting?.rock.note).toBe('Socks');
+  });
+
+  it('does not ask to choose between two rocks that are the same', async () => {
+    const other = stored(0, { date: '2027-01-02', note: 'Theirs' });
+    remote = [other];
+    const store = open();
+    await store.load();
+    const mine = store.keep(draft({ note: 'Mine' }, true));
+    const edit = api.editRock;
+    api.editRock = async (rock, content) => {
+      await edit(rock, content);
+      throw new TypeError('network');
+    };
+    expect(await store.replace(other, mine)).toMatchObject({ outcome: 'offline' });
+    await store.load();
+    expect([store.hasUnsaved, store.rocks?.[0]?.note]).toEqual([false, 'Mine']);
+  });
+
   it('keeps no second copy when an undo did not get through', async () => {
     const store = open();
     await store.load();
