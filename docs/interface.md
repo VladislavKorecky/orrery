@@ -37,6 +37,22 @@ Tapping the empty sky goes back one step, except while drawing, where the sky is
 
 Once the current day has its rock, "New day" in the controls reads "Today". It opens that rock like any old day, with "Edit" and, [for as long as it is possible](product.md#adding-a-rock), "Undo" below it. An undone rock comes loose and waits below its outline again, with its drawing and note, to be changed, placed anew or left behind.
 
+## Login
+
+The login shows the sun, the stars, the nebula and the first orbit, without any rocks. Below them stands the word "Password"; tapping it opens the keyboard. Each typed character lights up as a small point on the orbit. There is no box, logo or name.
+
+<img src="images/login.jpg" alt="The login screen with seven characters typed" width="300">
+
+## On a computer
+
+The sky fills the whole window. The words keep their phone size and their places. Dragging looks around and scrolling zooms. Everything can also be reached and used with the keyboard.
+
+## Icon
+
+The [icon](../design/app-icon/icon.svg) is a cream rock with one flat golden shadow on a brown orbit, on a near-black ground. It is flat, without gradients or glow, and made to be recognised at small sizes.
+
+<img src="../design/app-icon/icon.svg" alt="The app icon" width="120">
+
 ## Hint
 
 Because nothing is visible at rest, two quiet lines explain the gestures: "Drag to look around" and "Tap for the controls". They appear on the first visit and after 14 days without one, and disappear at the first touch or after nine seconds. The wording is the same both times, since [absence stays silent](principles.md). Nothing appears when the sky is merely being watched.
@@ -76,6 +92,5 @@ On a phone 390 px wide, "New day" is 30 px, and the small words, dates, notes an
 ## Open questions
 
 - How do back-dating, searching and moving between systems look?
-- How do the sizes and the layout change on a desktop screen, and how are the controls reached with a keyboard or a screen reader?
 - Is weight 200 readable on a dim phone in a dark room?
 - How large must a rock be on screen to count as hittable?
