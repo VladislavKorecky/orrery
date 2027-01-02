@@ -1,6 +1,5 @@
 <script lang="ts">
   import type { Point } from '../shared/rock.ts';
-  import { fade } from 'svelte/transition';
   import Haze from './Haze.svelte';
   import { soften } from './sky/mesh.ts';
   import type { Sky } from './sky/sky.ts';
@@ -64,7 +63,7 @@
 
 <Haze wide={1000} tall={440} strength={0.72} shown={!placed} />
 {#if places}
-  <svg class={{ placed }} aria-hidden="true" out:fade={{ duration: 300 }}>
+  <svg class={{ placed }} aria-hidden="true">
     <path
       d={path}
       transform="translate({places.slot.x} {places.slot.y}) scale({places.slot.radius})"
