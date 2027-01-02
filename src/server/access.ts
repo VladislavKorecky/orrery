@@ -39,6 +39,7 @@ export function createAccess(
         attempts -= 1;
         return { wrong: true };
       }
+      attempts = ATTEMPTS;
       const token = randomBytes(32).toString('base64url');
       database.prepare('DELETE FROM sessions WHERE expires <= ?').run(now());
       database

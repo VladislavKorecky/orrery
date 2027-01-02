@@ -51,8 +51,10 @@ export function requireLogin(access: Access): MiddlewareHandler {
 
 function remember(c: Context, token: string) {
   // The proxy in front ends HTTPS and says so in a header. Without HTTPS, at home, a secure cookie would be lost.
+  // With several proxies, the first entry is the one the browser talked to.
   const secure =
-    c.req.header('x-forwarded-proto') === 'https' || new URL(c.req.url).protocol === 'https:';
+    c.req.header('x-forwarded-proto')?.split(',')[0]?.trim() === 'https' ||
+    new URL(c.req.url).protocol === 'https:';
   setCookie(c, COOKIE, token, {
     path: '/',
     httpOnly: true,

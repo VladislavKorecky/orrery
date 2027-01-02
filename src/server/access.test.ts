@@ -64,8 +64,10 @@ describe('access', () => {
     expect(plain).toContain('HttpOnly');
     expect(plain).toContain('SameSite=Strict');
     expect(plain).not.toContain('Secure');
-    const proxied = await logIn(PASSWORD, { 'x-forwarded-proto': 'https' });
-    expect(proxied.headers.get('set-cookie')).toContain('Secure');
+    for (const proto of ['https', 'https, http']) {
+      const proxied = await logIn(PASSWORD, { 'x-forwarded-proto': proto });
+      expect(proxied.headers.get('set-cookie')).toContain('Secure');
+    }
   });
 
   it('does not take a login that is not declared as JSON', async () => {
@@ -121,6 +123,13 @@ describe('access', () => {
     expect((await logIn('guess')).status).toBe(401);
     expect((await logIn('guess')).status).toBe(429);
     now += MINUTE;
+    expect((await logIn(PASSWORD)).status).toBe(204);
+  });
+
+  it('forgets failed attempts after the right password', async () => {
+    for (let i = 0; i < 9; i++) await logIn('guess');
+    await logIn(PASSWORD);
+    for (let i = 0; i < 9; i++) expect((await logIn('guess')).status).toBe(401);
     expect((await logIn(PASSWORD)).status).toBe(204);
   });
 });

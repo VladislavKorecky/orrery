@@ -9,15 +9,18 @@
   let phase: 'loading' | 'offline' | 'login' | 'in' = $state('loading');
   let sky: Sky | undefined = $state.raw();
 
-  async function load() {
+  /** Loads the rocks. Returns whether the server let this device in. */
+  async function load(): Promise<boolean> {
     try {
       rocks = await loadRocks();
       phase = 'in';
     } catch (error) {
       const loggedOut = error instanceof LoggedOut;
-      if (loggedOut) rocks = [];
+      // Behind the login the sky is empty; while the rocks are out of reach it is not known.
+      rocks = loggedOut ? [] : null;
       phase = loggedOut ? 'login' : 'offline';
     }
+    return phase !== 'login';
   }
   load();
 </script>

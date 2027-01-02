@@ -5,7 +5,7 @@
   import type { Sky } from './sky/sky.ts';
   import type { Spot } from './sky/view.ts';
 
-  const { sky, onlogin }: { sky: Sky | undefined; onlogin: () => void } = $props();
+  const { sky, onlogin }: { sky: Sky | undefined; onlogin: () => Promise<boolean> } = $props();
 
   let password = $state('');
   let lights: Spot[] = $state.raw([]);
@@ -30,15 +30,17 @@
     wrong: 'Wrong password',
     wait: 'Too many tries, wait a minute',
     offline: 'No connection',
+    forgotten: 'This browser does not keep the login',
   };
   async function submit(event: SubmitEvent) {
     event.preventDefault();
     if (checking || !password) return;
     checking = true;
     trouble = '';
-    const result = await logIn(password).catch(() => 'offline' as const);
+    let result: keyof typeof TROUBLES | 'in' = await logIn(password).catch(() => 'offline');
+    if (result === 'in' && !(await onlogin())) result = 'forgotten';
     checking = false;
-    if (result === 'in') return onlogin();
+    if (result === 'in') return;
     trouble = TROUBLES[result];
     if (result === 'wrong') password = '';
   }
