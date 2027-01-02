@@ -73,9 +73,9 @@ For the yellow sun, the three inner groups are complete at 41, 236 and 776 rocks
 
 ## View and motion
 
-The view can be zoomed, panned and tilted, from almost level with the orbits to nearly top-down. Tilting is a gesture, not a setting.
+The view can be zoomed, panned and tilted, from almost level with the orbits to nearly top-down. Tilting is a gesture, not a setting; the [gestures](interface.md#looking-around) are listed with the interface.
 
-The app opens on the whole current system, holds it for a moment, then glides in to the newest rock. A tap skips the glide. Before the first rock, the sky shows the sun, the stars, the nebula and the faint line of the first orbit, with no glide.
+The app opens on the whole current system, holds it for a moment, then glides in to the newest rock and stays with it until the view is moved. A tap skips the glide. Before the first rock, the sky shows the sun, the stars, the nebula and the faint line of the first orbit, with no glide.
 
 Rocks move like a slow carousel: gently, but always visibly. The innermost orbit takes one minute, and the time grows in proportion to the size of the orbit (its semi-major axis), so an orbit ten times as large takes ten minutes. Each rock moves along its ellipse at a constant speed, so rocks on one orbit keep their distance and never catch up with each other. Positions are calculated, not simulated: a rock's position depends only on its slot and the current time. There is no gravity or collision physics.
 
@@ -100,16 +100,18 @@ An iPhone is the target, in Chrome and opened from the home screen, for frame ra
 The sky is drawn with WebGL 2:
 
 - The outlines of all rocks are split into triangles and kept in one buffer, so that every rock is drawn in a single call.
-- The script calculates the positions for each frame and passes them to the GPU in a small texture. The GPU does the projection and the shading.
+- The script calculates for each frame where every rock is on screen, and passes that to the GPU in a small texture. The same numbers tell which rock was tapped. The GPU does the shading.
+- The stars and the nebula are drawn once into an image, again only when the size of the screen changes.
 - The depth buffer sorts out which rock is in front.
 
 A throwaway prototype of this, with 1,000 unique shapes, the orbits, the sun and the nebula, ran on the owner's iPhone for three minutes at 780 × 1486 pixels, inside the Claude app. It held 59.8 frames per second from start to end with 0.1% late frames, and the script took 0.25 ms per frame. The phone did not get warm, and the battery level did not change within those minutes, which is too short to judge battery use. Opened directly in Chrome, it also held 60. Embedded in another site's page, iOS limited it to 30 until it was touched.
 
 For what the prototype did not cover:
 
-- The nebula is expensive to generate but can be prepared once as an image. Rings and plasma can be prepared as textures lying in the plane of the orbits, so that zooming and tilting only move them.
+- Rings and plasma can be prepared as textures lying in the plane of the orbits, so that zooming and tilting only move them.
 - The plasma's growth and the black hole's bending of light are applied while drawing. They need their own test before that system is built.
-- Capping the frame rate and pausing while the app is hidden keep battery use acceptable.
+
+To keep battery use acceptable, the frame rate is capped at about 60 and nothing is drawn while the app is hidden. With reduced motion, the sky is only drawn again when something changes.
 
 ## Open questions
 
