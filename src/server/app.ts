@@ -1,10 +1,19 @@
 import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono } from 'hono';
+import type { Rocks } from './rocks.ts';
+import { createRocksApi } from './rocks-api.ts';
 
-/** The whole server: the API under /api, and the built page from the given folder. */
-export function createApp(pages: string) {
+type Parts = {
+  /** The folder with the built page. */
+  pages: string;
+  rocks: Rocks;
+};
+
+/** The whole server: the API under /api, and the built page. */
+export function createApp({ pages, rocks }: Parts) {
   const app = new Hono();
   app.get('/api/health', (c) => c.json({ status: 'ok' }));
+  app.route('/api/rocks', createRocksApi(rocks));
   app.all('/api/*', (c) => c.json({ error: 'not found' }, 404));
   app.use(
     '*',

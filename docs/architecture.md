@@ -31,6 +31,17 @@ The stored truth is the list of rocks and their properties, as listed in [Produc
 - Undoing a new rock frees its date and slot, but the server remembers its ID as undone, so a delayed retry of the original add cannot bring it back. Undo is refused if another rock has been added in the meantime, so slots never have holes, or if it is based on an outdated version of the rock.
 - The device works out the 04:00 at which undo ends and sends it with the add request. The server stores it and refuses a later undo.
 
+The database is `orrery.db` in the folder given by `DATA_FOLDER`, which is `data/` in the repository unless set. Migrations run when the server starts.
+
+| Request | Effect |
+|---|---|
+| `GET /api/rocks` | All rocks in the order they were added |
+| `POST /api/rocks` | Adds a rock; repeating it returns the rock as it is now |
+| `PUT /api/rocks/:id` | Replaces the content of a rock at the given version |
+| `DELETE /api/rocks/:id?version=` | Undoes the newest rock |
+
+A conflict is answered with status 409, its reason and, if there is one, the stored rock that is in the way.
+
 The rocks cannot be recreated if lost. Automatic backup and a tested restore follow after the first release; until then the data folder on the NAS is the only copy.
 
 ## Hosting
