@@ -19,12 +19,12 @@ One day is one rock. A rock has:
 
 There is one path. It opens with a finished rock: small, with a random shape, a random palette colour and no note.
 
-- **Place it** as it is, by carrying it to its spot in orbit, without deciding anything.
+- **Place it** as it is, by carrying it to its spot in orbit or tapping that spot, without deciding anything.
 - **Or make it your own** first, one step at a time: draw the shape, pick a colour, set the size, write a note. Every step can be skipped.
 
 The rock is saved when it is placed. A rock placed as it was is a complete rock, and can be given a drawn shape, another size or a note later.
 
-If the current day already has a rock, the app offers to edit it instead of adding another.
+If the current day already has a rock, the app opens that rock, which can be edited, instead of adding another.
 
 If saving a new rock or an edit fails, the unsaved work stays on the device and can be retried, so a drawing or note is never lost to a dropped connection. If the date has gained a rock or the rock has changed in the meantime, the app shows both versions and asks which to keep. The chosen content goes into the existing rock, which keeps its slot.
 

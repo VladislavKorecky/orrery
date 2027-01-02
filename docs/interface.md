@@ -26,12 +26,16 @@ The [new day study](../design/new-day-study) draws these screens over the yellow
 
 Controls here should look like a part of the sky, not like something laid on top of it. There are no sliders, palettes or text boxes, and nothing flashy.
 
-1. **Place.** The camera flies to the rock's spot in orbit, where a dotted outline of the rock waits. The ready-made rock lies below it, and carrying it up into the outline adds it. The only words are "Make it yours", which can be tapped to change the rock first. There is no date. Tapping the sky leaves without adding anything.
+1. **Place.** The camera flies to the rock's spot in orbit, where a dotted outline of the rock waits. The ready-made rock lies below it, and carrying it up into the outline adds it. Tapping the outline does the same, and the rock glides there by itself. The only words are "Make it yours", which can be tapped to change the rock first. There is no date. Tapping the sky leaves without adding anything.
 2. **Shape.** The owner draws the same kind of dotted outline, and the [cleaned-up](product.md#drawing) rock fills it.
 3. **Colour.** The eight colours are dots on a small tilted ring around the rock. Tapping a dot or spinning the ring picks one.
 4. **Size.** The ring stays exactly the same while the other dots fade. The chosen dot now slides along the front of the ring, left for smaller and right for bigger. The camera backs out until the rock has its true size beside its neighbours. The ring is always wider than the biggest rock.
 5. **Note.** The ring fades. "Leave a note" stands under the rock, where the note of an old day is shown. The keyboard opens only when it is tapped.
-6. **Place** again, now with the owner's rock and the outline in its shape.
+6. **Place** again, now with the owner's rock and the outline in its shape. "Make it yours" is gone, since the rock already is and can be edited later.
+
+Tapping the empty sky goes back one step, except while drawing, where the sky is the paper.
+
+Once the current day has its rock, "New day" in the controls reads "Today". It opens that rock like any old day, with "Edit" and, [for as long as it is possible](product.md#adding-a-rock), "Undo" below it.
 
 ## Hint
 
@@ -71,8 +75,8 @@ On a phone 390 px wide, "New day" is 30 px, and the small words, dates, notes an
 
 ## Open questions
 
-- After "New day": how does the owner go back a step, can the rock also be placed without dragging, and does "Make it yours" stay on the last screen?
-- How is a rock undone, and what does a day that already has a rock look like?
+- How does the owner leave the drawing step without drawing?
+- What happens to a rock that is undone: does it disappear, or come loose again so that it can be changed and placed anew?
 - How do back-dating, searching and moving between systems look?
 - How do the sizes and the layout change on a desktop screen, and how are the controls reached with a keyboard or a screen reader?
 - Is weight 200 readable on a dim phone in a dark room?
