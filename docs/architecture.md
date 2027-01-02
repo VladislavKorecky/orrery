@@ -16,6 +16,8 @@ Everything runs in one container.
 - A server that stores the rocks, so that every device shows the same sky. The app loads them again whenever it comes back into view.
 - One user.
 
+The app is installed from the browser: "Add to Home Screen" on the phone, "Install" on a computer. Browsers check the page for a new version every time it is opened. An installed app may stay open for weeks, so the server also names its version with every answer. When the app comes back into view and nothing is going on, it loads a newer one by itself.
+
 Offline use is not required, since back-dating covers evenings without a connection. Unsaved rocks are still kept on the device until the server confirms them: a list in the browser's storage, in which each rock has its ID, so that several can wait and two open windows do not disturb each other.
 
 ## Data

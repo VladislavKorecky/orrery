@@ -2,6 +2,7 @@
   import { tick } from 'svelte';
   import { dayOf, endOfDay } from '../shared/day.ts';
   import type { NewRock, Rock } from '../shared/rock.ts';
+  import { pageIsOld } from './api.ts';
   import Choice from './Choice.svelte';
   import Controls from './Controls.svelte';
   import { inWords } from './dates.ts';
@@ -68,6 +69,12 @@
     hinting = false;
   }
 
+  /** Loads the rocks again, and the whole app if there is a new version of it and nothing is going on. */
+  async function refresh() {
+    await store.load();
+    if (pageIsOld() && scene === 'sky') location.reload();
+  }
+
   /** Whether the rocks should be loaded again as soon as no rock is being placed. */
   let outdated = false;
   /** A new day may have begun, or another device may have changed the sky, while the app was away. */
@@ -76,12 +83,12 @@
     now = new Date();
     if (scene === 'sky') greet();
     if (adding) outdated = true;
-    else void store.load();
+    else void refresh();
   }
   $effect(() => {
     if (adding || !outdated) return;
     outdated = false;
-    void store.load();
+    void refresh();
   });
 
   // The session can end with any request.

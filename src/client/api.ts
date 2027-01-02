@@ -1,4 +1,5 @@
 import type { NewRock, Rock, RockContent } from '../shared/rock.ts';
+import { VERSION_HEADER } from '../shared/version.ts';
 
 /** The server wants a login first. */
 export class LoggedOut extends Error {}
@@ -8,6 +9,11 @@ export class Refused extends Error {}
 /** After this long without an answer, the connection counts as lost. */
 const PATIENCE = 12_000;
 
+let firstVersion: string | null = null;
+let replaced = false;
+/** Whether the server has a newer version of this page than the one that is open. */
+export const pageIsOld = () => replaced;
+
 async function ask(path: string, method = 'GET', body?: unknown): Promise<Response> {
   const response = await fetch(path, {
     method,
@@ -16,6 +22,9 @@ async function ask(path: string, method = 'GET', body?: unknown): Promise<Respon
       ? {}
       : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
   });
+  const version = response.headers.get(VERSION_HEADER);
+  firstVersion ??= version;
+  replaced = version !== null && version !== firstVersion;
   if (response.status === 401) throw new LoggedOut();
   return response;
 }
