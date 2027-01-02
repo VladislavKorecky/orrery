@@ -62,7 +62,8 @@ export function between(from: View, to: View, t: number, point: Position): View 
 
 /** Zooms around a place on screen, which stays where it is. */
 export function zoomed(view: View, spot: Spot, by: number, farthest: number): View {
-  const zoom = clamp(view.zoom * by, farthest, CLOSEST);
+  // A view that is already farther out may stay there, but not go on.
+  const zoom = clamp(view.zoom * by, Math.min(farthest, view.zoom), CLOSEST);
   const k = zoom / view.zoom;
   return { ...view, zoom, x: spot.x + (view.x - spot.x) * k, y: spot.y + (view.y - spot.y) * k };
 }
@@ -76,18 +77,29 @@ export function tilted(view: View, spot: Spot, by: number): View {
   return seenAt({ ...view, tilt: clamp(view.tilt + by, ...TILTS) }, point, at);
 }
 
-/** The view that shows a set of orbits whole. */
-export function fit(orbits: Orbit[], tilt: number, { width, height }: Size): View {
+/** The edges of a set of orbits on screen, around the sun and at a zoom of 1, in axes turned by an angle. */
+function boxOf(orbits: Orbit[], tilt: number, turn = 0) {
   const flat: View = { x: 0, y: 0, zoom: 1, tilt };
   const box = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
   for (const orbit of orbits)
     for (let i = 0; i < 180; i++) {
-      const { x, y } = project(flat, pointAt(orbit, (i / 180) * TAU));
+      const [x, y] = turned(project(flat, pointAt(orbit, (i / 180) * TAU)), -turn);
       box.left = Math.min(box.left, x);
       box.right = Math.max(box.right, x);
       box.top = Math.min(box.top, y);
       box.bottom = Math.max(box.bottom, y);
     }
+  return box;
+}
+
+const turned = ({ x, y }: Spot, angle: number): [number, number] => [
+  x * Math.cos(angle) - y * Math.sin(angle),
+  x * Math.sin(angle) + y * Math.cos(angle),
+];
+
+/** The view that shows a set of orbits whole. */
+export function fit(orbits: Orbit[], tilt: number, { width, height }: Size): View {
+  const box = boxOf(orbits, tilt);
   const margin = Math.min(width, height) * 0.08;
   const zoom = Math.min(
     (width - 2 * margin) / (box.right - box.left),
@@ -101,4 +113,23 @@ export function fit(orbits: Orbit[], tilt: number, { width, height }: Size): Vie
     x: width / 2 - ((box.left + box.right) / 2) * zoom,
     y: height * middle - ((box.top + box.bottom) / 2) * zoom,
   };
+}
+
+/** Moves a view back so far that the middle of the screen is not outside the outermost orbit. */
+export function kept(view: View, orbits: Orbit[], { width, height }: Size): View {
+  // Along its own axes, the outermost orbit looks like an upright ellipse.
+  const box = boxOf(orbits.slice(-1), view.tilt, ROLL);
+  const [x, y] = turned(
+    { x: (width / 2 - view.x) / view.zoom, y: (height / 2 - view.y) / view.zoom },
+    -ROLL,
+  );
+  const middle = { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
+  const away = Math.hypot(
+    (x - middle.x) / (box.right - middle.x),
+    (y - middle.y) / (box.bottom - middle.y),
+  );
+  if (away <= 1) return view;
+  const back = { x: (x - middle.x) * (1 - 1 / away), y: (y - middle.y) * (1 - 1 / away) };
+  const [dx, dy] = turned(back, ROLL);
+  return { ...view, x: view.x + dx * view.zoom, y: view.y + dy * view.zoom };
 }

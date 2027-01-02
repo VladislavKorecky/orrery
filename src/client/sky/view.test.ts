@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createLayout, type Position } from './layout.ts';
+import { createLayout, pointAt, type Position } from './layout.ts';
 import { YELLOW_SUN } from './systems.ts';
-import { between, fit, project, tilted, unproject, type View, zoomed } from './view.ts';
+import { between, fit, kept, project, tilted, unproject, type View, zoomed } from './view.ts';
 
 const view: View = { x: 180, y: 300, zoom: 0.8, tilt: 0.66 };
 const spot = { x: 320, y: 140 };
@@ -37,6 +37,33 @@ describe('a view', () => {
   it('stays between almost level and nearly top-down', () => {
     expect(tilted(view, spot, 9).tilt).toBe(1.45);
     expect(tilted(view, spot, -9).tilt).toBe(0.12);
+  });
+
+  it('never jumps inwards when zooming out', () => {
+    expect(zoomed(view, spot, 0.8, 2).zoom).toBe(view.zoom);
+    expect(zoomed(view, spot, 0.5, 0.6).zoom).toBe(0.6);
+  });
+
+  it.each([0.12, 0.66, 1.45])('cannot lose the system off screen at a tilt of %s', (tilt) => {
+    const layout = createLayout(YELLOW_SUN);
+    const size = { width: 390, height: 844 };
+    for (const [x, y] of [
+      [-1, -1],
+      [1, -1],
+      [-1, 1],
+      [1, 1],
+      [0, -1],
+    ] as const) {
+      // prettier-ignore
+      const far = { x: x * 1e6, y: y * 1e6, zoom: 0.1, tilt };
+      const back = kept(far, layout.orbits, size);
+      const seen = layout.orbits.some((orbit) =>
+        Array.from({ length: 360 }, (_, i) => project(back, pointAt(orbit, i / 57.3))).some(
+          (at) => at.x > 0 && at.x < size.width && at.y > 0 && at.y < size.height,
+        ),
+      );
+      expect(seen).toBe(true);
+    }
   });
 
   it('travels from one view to another', () => {

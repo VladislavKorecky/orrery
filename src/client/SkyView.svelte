@@ -26,7 +26,7 @@
     }
     sky = made;
     const deafen = listen(stage, {
-      touch() {},
+      touch: made.stop,
       tap(spot) {
         if (!made.skipOpening()) ontap?.(spot, made.rockAt(spot));
       },

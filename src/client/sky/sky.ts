@@ -6,6 +6,7 @@ import { YELLOW_SUN } from './systems.ts';
 import {
   between,
   fit,
+  kept,
   project,
   type Projected,
   seenAt,
@@ -58,6 +59,8 @@ export function createSky(canvas: HTMLCanvasElement) {
   let aim: Aim = () => whole();
   let flight: Flight | null = null;
   let coast: { x: number; y: number } | null = null;
+  /** Changes whenever the camera gets something else to do, so that a fade knows it is outdated. */
+  let order = 0;
   /** The timer of the opening while it waits, GLIDING while it moves, 0 when it is over. */
   let opening = 0;
   let frame = 0;
@@ -92,6 +95,7 @@ export function createSky(canvas: HTMLCanvasElement) {
   function free(): View {
     const now = view();
     cancelOpening();
+    order++;
     endFlight();
     aim = () => now;
     return now;
@@ -106,6 +110,7 @@ export function createSky(canvas: HTMLCanvasElement) {
   /** Flies to an aim. With reduced motion the picture fades out and in again instead. */
   function flyTo(to: Aim, duration: number, point: (time: number) => Position = () => SUN) {
     cancelOpening();
+    order++;
     coast = null;
     const now = view();
     const from: Aim = flight ? () => now : aim;
@@ -119,7 +124,9 @@ export function createSky(canvas: HTMLCanvasElement) {
   }
 
   async function fadeTo(to: Aim) {
+    const mine = order;
     await canvas.animate({ opacity: [1, 0] }, 250).finished;
+    if (mine !== order) return;
     aim = to;
     changed = true;
     await canvas.animate({ opacity: [0, 1] }, 350).finished;
@@ -131,22 +138,17 @@ export function createSky(canvas: HTMLCanvasElement) {
   }
 
   function moveTo(next: View) {
-    // The sun may leave the screen, but never so far that the whole system is out of sight.
-    const reach = extent() * next.zoom;
-    const moved = {
-      ...next,
-      x: clamp(next.x, -reach, size.width + reach),
-      y: clamp(next.y, -reach, size.height + reach),
-    };
+    const moved = kept(next, orbits(), size);
     aim = () => moved;
     changed = true;
   }
 
   /** Glides to the newest rock, up close but with its neighbours around it. */
   const glide = (duration: number) => {
-    const { slot, size } = rocks.at(-1)!;
-    const aim = following(slot, closeZoom(size) * 0.6, 0.5, 0.43);
-    return flyTo(aim, duration, (time) => positionOf(slot, time));
+    const { slot, size: rockSize } = rocks.at(-1)!;
+    // In a young system the whole is already large, and the way still has to lead inwards.
+    const zoom = Math.max(closeZoom(rockSize) * 0.6, whole().zoom * 1.6);
+    return flyTo(following(slot, zoom, 0.5, 0.43), duration, (time) => positionOf(slot, time));
   };
 
   /** The zoom at which a rock fills a good part of the screen. Small rocks still look smaller than big ones. */
@@ -189,7 +191,8 @@ export function createSky(canvas: HTMLCanvasElement) {
     const passed = now - last;
     // Screens that refresh faster than 60 times a second would only cost battery.
     if (passed < FRAME - 2) return;
-    last = now;
+    // What is left over counts for the next frame, so that any screen gets close to 60.
+    last = now - (passed < 2 * FRAME ? Math.max(0, passed - FRAME) : 0);
     if (flight && performance.now() - flight.start >= flight.duration) endFlight();
     if (coast) {
       const step = Math.min(passed, 40);
@@ -284,6 +287,11 @@ export function createSky(canvas: HTMLCanvasElement) {
       return flyTo(() => whole(tilt), duration, point);
     },
 
+    /** Stops a sky that is gliding on. */
+    stop() {
+      coast = null;
+    },
+
     drag(x: number, y: number) {
       coast = null;
       const from = free();
@@ -311,21 +319,22 @@ export function createSky(canvas: HTMLCanvasElement) {
       const time = clock();
       const now = view(time);
       let found: SkyRock | undefined;
-      let least = Infinity;
+      let best = -Infinity;
       for (const rock of rocks) {
         const at = project(now, positionOf(rock.slot, time));
         const radius = rockRadius(rock.size) * at.scale;
         if (radius < TAPPABLE) continue;
-        const distance = Math.hypot(at.x - spot.x, at.y - spot.y);
-        if (distance > Math.max(THUMB, radius + 6)) continue;
-        // Inside a rock counts first, then the closest one
-        const rank = distance - radius;
-        if (rank < least) [found, least] = [rock, rank];
+        const beside = Math.hypot(at.x - spot.x, at.y - spot.y) - radius;
+        if (beside > Math.max(THUMB - radius, 6)) continue;
+        // The front one of the rocks under the finger, or else the closest one
+        const rank = beside <= 0 ? at.z : -1e6 - beside;
+        if (rank > best) [found, best] = [rock, rank];
       }
       return found;
     },
 
     destroy() {
+      order++;
       cancelOpening();
       cancelAnimationFrame(frame);
       observer.disconnect();
