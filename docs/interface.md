@@ -14,9 +14,24 @@ The prototype in [`design/interface-prototype`](../design/interface-prototype) s
 - **Tapping the sky** while a day is open closes it and returns to the sky.
 - While the [opening glide](sky.md#view-and-motion) runs, a tap only skips it.
 
-The controls are words in two rows at the bottom left: "New day" large, and below it "Find a day" and "Change system". "New day" is the only way in to [adding a rock](product.md#adding-a-rock), whether it is confirmed as it comes or drawn by hand. There are no icons, buttons with outlines, or panels. Each word has a touch area at least 44 px high, whatever its size.
+The controls are words in two rows at the bottom left: "New day" large, and below it "Find a day" and "Change system". "New day" is the only way in to [adding a rock](product.md#adding-a-rock), whether it is placed as it comes or drawn by hand. There are no icons, buttons with outlines, or panels. Each word has a touch area at least 44 px high, whatever its size.
 
 An open day shows the rock in its place in the sky, with the date, the note and "Edit" below it.
+
+## New day
+
+The [new day study](../design/new-day-study) draws these screens over the yellow sun and holds the exact sizes and colours. Serve the repository root with any static file server and open `/design/new-day-study/`.
+
+![The steps of adding a rock](images/new-day.jpg)
+
+Controls here should look like a part of the sky, not like something laid on top of it. There are no sliders, palettes or text boxes, and nothing flashy.
+
+1. **Place.** The camera flies to the rock's spot in orbit, where a dotted outline of the rock waits. The ready-made rock lies below it, and carrying it up into the outline adds it. The only words are "Make it yours", which can be tapped to change the rock first. There is no date. Tapping the sky leaves without adding anything.
+2. **Shape.** The owner draws the same kind of dotted outline, and the [cleaned-up](product.md#drawing) rock fills it.
+3. **Colour.** The eight colours are dots on a small tilted ring around the rock. Tapping a dot or spinning the ring picks one.
+4. **Size.** The ring stays exactly the same while the other dots fade. The chosen dot now slides along the front of the ring, left for smaller and right for bigger. The camera backs out until the rock has its true size beside its neighbours. The ring is always wider than the biggest rock.
+5. **Note.** The ring fades. "Leave a note" stands under the rock, where the note of an old day is shown. The keyboard opens only when it is tapped.
+6. **Place** again, now with the owner's rock and the outline in its shape.
 
 ## Hint
 
@@ -56,7 +71,8 @@ On a phone 390 px wide, "New day" is 30 px, and the small words, dates, notes an
 
 ## Open questions
 
-- What happens after "New day": how the finished rock is shown, confirmed or changed, how it is undone, and what a day that already has a rock looks like?
+- After "New day": how does the owner go back a step, can the rock also be placed without dragging, and does "Make it yours" stay on the last screen?
+- How is a rock undone, and what does a day that already has a rock look like?
 - How do back-dating, searching and moving between systems look?
 - How do the sizes and the layout change on a desktop screen, and how are the controls reached with a keyboard or a screen reader?
 - Is weight 200 readable on a dim phone in a dark room?
