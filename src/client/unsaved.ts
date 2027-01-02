@@ -7,33 +7,62 @@ export type Unsaved = {
   own: boolean;
   /** Whether saving was tried, which fixes its date. */
   tried: boolean;
+  /** Whether it stays when its day is over, because the server lasting it or has undone it already. */
+  lasting?: boolean;
+  /** The stored rock that it came loose from, as long as it is not certain that this one was undone. */
+  from?: string;
 };
 type Shelf = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 const KEY = 'orrery-unsaved';
 
-/** Keeps one unsaved rock in the browser. Without storage it is only there until the page is closed. */
+/**
+ * Keeps unsaved rocks in the browser. Every change looks up what is there first, because the app can be
+ * open more than once. Without storage, rocks are kept until the page is closed.
+ */
 export function createKeeper(shelf: () => Shelf = () => localStorage) {
-  const attempt = <T>(work: () => T): T | null => {
+  let memory: Unsaved[] = [];
+  let works = true;
+
+  function read(): Unsaved[] {
+    if (!works) return memory;
     try {
-      return work();
-    } catch {
-      return null;
+      const text = shelf().getItem(KEY);
+      const kept: unknown = text ? JSON.parse(text) : [];
+      return Array.isArray(kept) ? kept.flatMap(check) : [];
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) works = false;
+      return memory;
     }
-  };
+  }
+
+  function write(next: Unsaved[]) {
+    memory = next;
+    try {
+      if (next.length) shelf().setItem(KEY, JSON.stringify(next));
+      else shelf().removeItem(KEY);
+      works = true;
+    } catch {
+      works = false;
+    }
+  }
+
+  const without = (id: string) => read().filter(({ rock }) => rock.id !== id);
   return {
-    read: (): Unsaved | null =>
-      attempt(() => {
-        const kept = JSON.parse(shelf().getItem(KEY) ?? 'null');
-        if (!kept) return null;
-        return { rock: readNewRock(kept.rock), own: kept.own === true, tried: kept.tried === true };
-      }),
-    write(unsaved: Unsaved | null): void {
-      attempt(() => {
-        if (unsaved) shelf().setItem(KEY, JSON.stringify(unsaved));
-        else shelf().removeItem(KEY);
-      });
-    },
+    read,
+    put: (unsaved: Unsaved) => write([...without(unsaved.rock.id), unsaved]),
+    remove: (id: string) => write(without(id)),
+    clear: () => write([]),
   };
 }
 export type Keeper = ReturnType<typeof createKeeper>;
+
+/** What was kept by an older version, or damaged, is left out instead of breaking the app. */
+function check(kept: Unsaved): Unsaved[] {
+  try {
+    const { own, tried, lasting, from } = kept;
+    return [{ rock: readNewRock(kept.rock), own, tried, lasting, from }];
+  } catch {
+    return [];
+  }
+}

@@ -39,18 +39,24 @@ The [new day study](../design/new-day-study) draws these screens over the yellow
 
 Controls here should look like a part of the sky, not like something laid on top of it. There are no sliders, palettes or text boxes, and nothing flashy.
 
-1. **Place.** The camera flies to the rock's spot in orbit, where a dotted outline of the rock waits. The ready-made rock lies below it, and carrying it up into the outline adds it. Tapping the outline does the same, and the rock glides there by itself. Let go anywhere else, the rock returns below. The only words are "Make it yours", which can be tapped to change the rock first. There is no date. Tapping the sky leaves without adding anything.
-2. **Shape.** The owner draws the same kind of dotted outline, and the [cleaned-up](product.md#drawing) rock fills it. The small word below "Done" reads "Back" until something is drawn, then "Undo".
+1. **Place.** The camera flies to the rock's spot in orbit, where a dotted outline of the rock waits. The ready-made rock lies below it, and carrying it up into the outline adds it. Tapping the outline does the same, and the rock glides there by itself. Let go anywhere else, the rock returns below. The only words are "Make it yours", which can be tapped to change the rock first, or "Change it" if the rock is the owner's already. There is no date. Tapping the sky leaves without adding anything.
+2. **Shape.** The ready-made outline is faintly there until the owner draws the same kind of dotted outline, and the [cleaned-up](product.md#drawing) rock fills it. Drawing again replaces the rock. The small word below "Done" reads "Back" until something is drawn, then "Undo", which goes back drawing by drawing until nothing is left.
 3. **Colour.** The eight colours are dots on a small tilted ring around the rock. Tapping a dot or spinning the ring picks one.
 4. **Size.** The ring stays exactly the same while the other dots fade. The chosen dot now slides along the front of the ring, left for smaller and right for bigger. The camera backs out until the rock has its true size beside its neighbours. The ring is always wider than the biggest rock.
-5. **Note.** The ring fades. "Leave a note" stands under the rock, where the note of an old day is shown. The keyboard opens only when it is tapped.
-6. **Place** again, now with the owner's rock and the outline in its shape. "Make it yours" is gone, since the rock already is and can be edited later.
+5. **Note.** The ring fades. "Leave a note" stands under the rock, where the note of an old day is shown. The keyboard opens only when it is tapped; the rock and the text then move up to make room for it.
+6. **Place** again, now with the owner's rock and the outline in its shape. There is no word any more, since the rock already is the owner's and can be edited later.
 
 If the rock cannot be saved, it returns below its outline, and a small line says that it is kept on this device. "New day" then offers it again until it is saved, also after its day is over.
 
 Tapping the empty sky goes back one step, except while drawing, where the sky is the paper.
 
-Once the current day has its rock, "New day" in the controls reads "Today". It opens that rock like any old day, with "Edit" and, [for as long as it is possible](product.md#adding-a-rock), "Undo" below it. An undone rock comes loose and waits below its outline again, with its drawing and note, to be changed, placed anew or left behind.
+A rock that was changed is kept on the device from the first change on. If it is left without being placed, "New day" offers it again until the day is over. A ready-made rock that is left is gone.
+
+If the day has gained another rock in the meantime, placing the rock or opening the day shows both. They float side by side with their notes, "Already there" on the left and "From this device" on the right, under the question "Which one stays?" Tapping one keeps it; tapping the sky puts the decision off. A ready-made rock holds nothing that could be lost, so the other rock simply opens.
+
+Once the current day has its rock, "New day" in the controls reads "Today". It opens that rock like any old day, with "Edit" and, [for as long as it is possible](product.md#adding-a-rock), "Undo" below it. An undone rock comes loose and waits below its outline again, with its drawing and note, to be changed, placed anew or left behind. Left behind, one with a drawing or a note is kept like any changed rock.
+
+On a computer, the left and right arrow keys choose the colour and the size. A shape cannot be drawn with the keyboard, but the step can be skipped.
 
 ## Login
 

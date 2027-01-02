@@ -16,7 +16,7 @@ Everything runs in one container.
 - A server that stores the rocks, so that every device shows the same sky. The app loads them again whenever it comes back into view.
 - One user.
 
-Offline use is not required, since back-dating covers evenings without a connection. Unsaved rocks and edits are still kept on the device until the server confirms them.
+Offline use is not required, since back-dating covers evenings without a connection. Unsaved rocks are still kept on the device until the server confirms them: a list in the browser's storage, in which each rock has its ID, so that several can wait and two open windows do not disturb each other.
 
 ## Data
 

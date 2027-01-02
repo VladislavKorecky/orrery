@@ -37,8 +37,13 @@ type Held = {
   slot: number;
   /** When it arrives at the latest, in the time of the page, even if its slot moves away from it. */
   latest: number;
+  /** Its radius now, in pixels, and the one it grows to, in units of the design; null is its true size. */
+  radius: number;
+  pose: number | null;
+  hidden: boolean;
   arrive: () => void;
 };
+const BELOW = { across: 0.5, down: 0.62 };
 /** Something the camera can look at. It may move, so it is asked for the view at every moment. */
 type Aim = (time: number) => View;
 type Flight = {
@@ -79,6 +84,8 @@ export function createSky(canvas: HTMLCanvasElement) {
   let coast: { x: number; y: number } | null = null;
   /** Changes whenever the camera gets something else to do, so that a fade knows it is outdated. */
   let order = 0;
+  /** Where a fade leads that has not got there yet. */
+  let ahead: Aim | null = null;
   /** The timer of the opening while it waits, GLIDING while it moves, 0 when it is over. */
   let opening = 0;
   let held: Held | null = null;
@@ -100,9 +107,9 @@ export function createSky(canvas: HTMLCanvasElement) {
 
   /** An aim that follows a slot and keeps it at a place on screen, given as shares of its size. */
   const following =
-    (slot: number, zoom: number, across: number, down: number, tilt = USUAL_TILT): Aim =>
+    (slot: number, zoom: () => number, across: number, down: number, tilt = USUAL_TILT): Aim =>
     (time) =>
-      seenAt({ x: 0, y: 0, zoom, tilt }, positionOf(slot, time), {
+      seenAt({ x: 0, y: 0, zoom: zoom(), tilt }, positionOf(slot, time), {
         x: size.width * across,
         y: size.height * down,
       });
@@ -120,6 +127,7 @@ export function createSky(canvas: HTMLCanvasElement) {
     order++;
     endFlight();
     hand = now;
+    ahead = null;
     aim = byHand;
     return now;
   }
@@ -148,8 +156,10 @@ export function createSky(canvas: HTMLCanvasElement) {
 
   async function fadeTo(to: Aim) {
     const mine = order;
+    ahead = to;
     await canvas.animate({ opacity: [1, 0] }, 250).finished;
     if (mine !== order) return;
+    ahead = null;
     aim = to;
     changed = true;
     await canvas.animate({ opacity: [0, 1] }, 350).finished;
@@ -169,7 +179,7 @@ export function createSky(canvas: HTMLCanvasElement) {
   const glide = (duration: number) => {
     const { slot, size: rockSize } = rocks.at(-1)!;
     // In a young system the whole is already large, and the way still has to lead inwards.
-    const zoom = Math.max(closeZoom(rockSize) * 0.6, whole().zoom * 1.6);
+    const zoom = () => Math.max(closeZoom(rockSize) * 0.6, whole().zoom * 1.6);
     return flyTo(following(slot, zoom, 0.5, 0.43), duration, (time) => positionOf(slot, time));
   };
 
@@ -214,11 +224,14 @@ export function createSky(canvas: HTMLCanvasElement) {
 
   /** Lets the held rock float a little closer to where it belongs. */
   function float(passed: number) {
-    if (!held || held.goal === 'hand') return;
+    if (!held) return;
+    const t = calm.matches ? 1 : 1 - Math.exp(-passed / 130);
+    const goalRadius = held.pose === null ? nextPlace().radius : held.pose * unit(size);
+    held.radius += (goalRadius - held.radius) * t;
+    if (held.goal === 'hand') return;
     const { goal, at } = held;
     const to =
       goal === 'slot' ? nextPlace() : { x: size.width * goal.across, y: size.height * goal.down };
-    const t = calm.matches ? 1 : 1 - Math.exp(-passed / 130);
     at.x += (to.x - at.x) * t;
     at.y += (to.y - at.y) * t;
     const arrived = Math.hypot(to.x - at.x, to.y - at.y) < 0.7;
@@ -242,7 +255,7 @@ export function createSky(canvas: HTMLCanvasElement) {
       const there = project(now, position);
       // In front of everything else, except that in its slot it takes its place among the others
       const z = held.goal === 'slot' ? there.z : 3000;
-      const radius = rockRadius(held.look.size) * there.scale;
+      const radius = held.hidden ? 0 : held.radius;
       put(rocks.length, { ...there, ...held.at }, radius, position, sun);
       numbers[rocks.length * PLACE_NUMBERS + 2] = z;
     }
@@ -364,11 +377,20 @@ export function createSky(canvas: HTMLCanvasElement) {
       return true;
     },
 
-    /** Flies to a rock and stays with it, in the upper part of the screen. */
-    visit({ slot, size: rockSize }: Pick<SkyRock, 'slot' | 'size'>, down: number, duration = 1400) {
-      home = { aim: home?.aim ?? aim, slot };
-      const to = following(slot, closeZoom(rockSize), 0.5, down);
-      return flyTo(to, duration, (time) => positionOf(slot, time));
+    /**
+     * Flies to a slot and stays with it. It is kept at a place on screen, given as shares of its size, at
+     * a zoom in units of the design, or at one that suits a rock of the given size.
+     */
+    visit(
+      slot: number,
+      to: { down: number; across?: number } & ({ size: number } | { zoom: number }),
+      duration = 1400,
+    ) {
+      // Worked out at every moment, so that it still fits when the phone is turned
+      const zoom = () => ('size' in to ? closeZoom(to.size) : to.zoom * unit(size));
+      home = { aim: home?.aim ?? ahead ?? aim, slot };
+      const there = following(slot, zoom, to.across ?? 0.5, to.down);
+      return flyTo(there, duration, (time) => positionOf(slot, time));
     },
 
     /** Flies back to where the camera was before it visited a rock. */
@@ -381,16 +403,51 @@ export function createSky(canvas: HTMLCanvasElement) {
     /** Lets a rock float over the sky. It comes in from below, or out of its slot if it was there before. */
     hold(look: HeldRock, from: 'below' | 'slot' = 'below') {
       const at = { x: size.width / 2, y: size.height * 1.15 };
+      held = null; // The next slot is counted anew.
       held = {
         look,
-        at: held?.at ?? at,
-        goal: { across: 0.5, down: 0.62 },
+        at,
+        goal: BELOW,
         slot: nextSlot(),
         latest: Infinity,
+        radius: 0,
+        pose: null,
+        hidden: false,
         arrive() {},
       };
-      if (from === 'slot') Object.assign(held.at, nextPlace());
+      const { x, y, radius } = nextPlace();
+      if (from === 'slot') Object.assign(at, { x, y });
+      held.radius = radius;
       showRocks();
+    },
+
+    /** Changes the held rock. */
+    reshape(look: HeldRock) {
+      if (!held) return;
+      const same = held.look.outline === look.outline && held.look.colour === look.colour;
+      held.look = look;
+      if (!same) showRocks();
+    },
+
+    /**
+     * Lets the held rock float to a place, given as shares of the screen, at a radius in units of the
+     * design or else at its true size. It can start from somewhere else, in pixels.
+     */
+    pose(
+      goal: { across: number; down: number },
+      { radius, from }: { radius?: number; from?: Spot & { radius: number } } = {},
+    ) {
+      if (!held) return;
+      held.goal = goal;
+      held.pose = radius ?? null;
+      held.latest = Infinity;
+      if (!from) return;
+      held.at = { x: from.x, y: from.y };
+      held.radius = from.radius;
+    },
+
+    hide(hidden: boolean) {
+      if (held) held.hidden = hidden;
     },
 
     /** Takes the held rock off the screen. */
@@ -398,6 +455,9 @@ export function createSky(canvas: HTMLCanvasElement) {
       held = null;
       showRocks();
     },
+
+    /** Pixels per unit of the design. */
+    unit: () => unit(size),
 
     /** Where the held rock is, and where it belongs. */
     places: () => (held ? { rock: { ...held.at }, slot: nextPlace() } : null),
@@ -414,7 +474,8 @@ export function createSky(canvas: HTMLCanvasElement) {
     release(to: 'slot' | 'below'): Promise<void> {
       return new Promise((arrive) => {
         if (!held) return arrive();
-        held.goal = to === 'slot' ? 'slot' : { across: 0.5, down: 0.62 };
+        held.goal = to === 'slot' ? 'slot' : BELOW;
+        held.pose = null;
         held.latest = performance.now() + LONGEST_FLOAT;
         held.arrive = arrive;
       });

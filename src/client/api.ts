@@ -1,4 +1,4 @@
-import type { NewRock, Rock } from '../shared/rock.ts';
+import type { NewRock, Rock, RockContent } from '../shared/rock.ts';
 
 /** The server wants a login first. */
 export class LoggedOut extends Error {}
@@ -66,4 +66,15 @@ export async function addRock(rock: NewRock): Promise<{ rock: Rock } | Conflict>
 export async function undoRock({ id, version }: Rock): Promise<'undone' | Conflict> {
   const response = await ask(`/api/rocks/${id}?version=${version}`, 'DELETE');
   return conflictOr(response, async () => 'undone' as const);
+}
+
+/** Replaces the content of a rock, if it is still at the version that is known here. */
+export async function editRock(
+  { id, version }: Rock,
+  content: RockContent,
+): Promise<{ rock: Rock } | Conflict> {
+  const { date, outline, line, size, colour, note } = content;
+  const body = { version, date, outline, line, size, colour, note };
+  const response = await ask(`/api/rocks/${id}`, 'PUT', body);
+  return conflictOr(response, () => response.json() as Promise<{ rock: Rock }>);
 }

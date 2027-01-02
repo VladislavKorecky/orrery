@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Rock } from '../shared/rock.ts';
+  import { inWords } from './dates.ts';
   import Haze from './Haze.svelte';
 
   type Props = {
@@ -17,18 +18,12 @@
   $effect.pre(() => {
     if (rock) shownRock = rock;
   });
-  const date = (day: string) =>
-    new Date(`${day}T12:00:00`).toLocaleDateString('en-GB', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    });
 </script>
 
 <Haze wide={900} tall={818} strength={1} shown={rock !== null} even />
 <section class={{ shown: rock !== null }} inert={rock === null} aria-live="polite">
   {#if shownRock}
-    <h1 class="word" style:--turn={2}>{date(shownRock.date)}</h1>
+    <h1 class="word" style:--turn={2}>{inWords(shownRock.date)}</h1>
     {#if shownRock.note}
       <p class="word note" style:--turn={3}>{shownRock.note}</p>
     {/if}

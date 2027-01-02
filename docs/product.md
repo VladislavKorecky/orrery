@@ -41,6 +41,8 @@ The drawn line is cleaned up as soon as it is finished:
 3. Only the points that define the shape are kept, about ten for a simple one.
 4. The points are connected with straight edges and slightly softened corners, like a cut stone. Circles become many-sided too.
 
+A line that crosses itself becomes the outer edge of everything it surrounds, without holes. A single stroke becomes a long thin stone. A mere touch is ignored.
+
 Ready-made rocks have the same sharp edges, so that both kinds look like one family.
 
 ## Editing and back-dating

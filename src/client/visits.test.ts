@@ -11,7 +11,7 @@ it('asks for the hint on the first visit and after 14 days without one', () => {
     setItem: (key: string, value: string) => void kept.set(key, value),
   };
   const days = [0, 1, 14, 28, 41.9, 42, 56.1];
-  expect(days.map((day) => visit(START + day * DAY, storage))).toEqual([
+  expect(days.map((day) => visit(START + day * DAY, () => storage))).toEqual([
     true,
     false,
     false, // 13 days later
