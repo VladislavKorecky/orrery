@@ -57,13 +57,11 @@ Rocks drift along their orbits so slowly that the movement shows only after watc
 
 Fake 3D: the orbits are seen at an angle, near rocks are larger and in front, and far ones pass behind the sun. The rocks themselves are flat 2D sprites that always face the viewer, so tilting never distorts a drawing.
 
-- **Rocks** are plain flat fills without texture. The drawn outline is the silhouette. One soft shadow lies on the side away from the sun and covers at most about two thirds of the rock; a thin lit edge faces the sun.
+- **Rocks** are plain flat fills without texture. The outline, drawn or ready-made, is the silhouette and has [sharp edges](product.md#drawing); the rocks in the sky study are still rounder. One soft shadow lies on the side away from the sun and covers at most about two thirds of the rock; a thin lit edge faces the sun.
 - **Rock colours** are eight earthy tones: `#8a6a50`, `#b58a55`, `#7b8260`, `#c0a47e`, `#736a5f`, `#979d74`, `#9c6142`, `#d0bf9e`. Each system tints them slightly with its own light.
 - **Space** is close to black, with dim white stars and a soft nebula that leaves large areas dark.
 - **Orbit lines** are thin and faint.
 - Nothing decorative may look like a rock. Every rock is a real day.
-
-Thin strokes need a minimum thickness in proportion to the rock. The fill, shadow and lit edge described above apply to closed, filled drawings.
 
 ## Performance
 
@@ -78,6 +76,5 @@ An iPhone is the target, in Chrome and opened from the home screen, for frame ra
 ## Open questions
 
 - What are the exact speeds, and how do they change with distance? Rocks on one orbit must not catch up with each other, although real ones speed up near the sun.
-- How are hollow and open drawings shaded? They must keep their gaps and not turn into solid shapes.
 - How does a new rock enter the sky, and how does a ring appear?
 - How does the sky behave when the system asks for reduced motion?

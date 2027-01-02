@@ -23,7 +23,7 @@ Offline use is not required, since back-dating covers evenings without a connect
 The stored truth is the list of rocks and their properties, as listed in [Product](product.md#the-rock). The sky is a view computed from it, which keeps the layout replaceable without migrating data.
 
 - Each rock also has a permanent ID, created on the device when it is added, and a version that changes with every edit. Two add requests are the same when they carry the same ID.
-- Drawings are stored as strokes plus a fill setting, not as images. They stay sharp at any zoom and can be restyled later.
+- A shape is stored as its cleaned-up outline, a vector path, not as an image. It stays sharp at any zoom. The line as it was originally drawn is stored beside it, so that the clean-up can be improved later.
 - Generated shapes are stored in the same form as drawn ones, so they do not change when the generator does.
 - The slot is stored with the rock, because it cannot be derived from the date. The server allocates it atomically.
 - The date is a calendar date. The device works it out from its own clock and the 04:00 boundary, because the server's time zone may differ.
