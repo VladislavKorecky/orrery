@@ -260,6 +260,14 @@
     if (!byTouch) field.focus({ preventScroll: true });
   };
   const rise = () => byTouch && flushSync(() => (typing = true));
+  let scrolled = false;
+  /** Moves the field up within the tap and gives it the focus there, because the finger is no longer over it. */
+  function tapNote(event: TouchEvent & { currentTarget: HTMLTextAreaElement }) {
+    if (typing || scrolled) return;
+    event.preventDefault();
+    rise();
+    event.currentTarget.focus({ preventScroll: true });
+  }
   const noteTop = $derived(typing ? free.top + 0.31 * height : 0.52 * height);
   const noteRoom = $derived((typing ? free.top + free.height : height) - noteTop - 96);
 
@@ -350,7 +358,9 @@
       maxlength="10000"
       placeholder="Leave a note"
       aria-label="Note"
-      onpointerdown={rise}
+      ontouchstart={() => (scrolled = false)}
+      ontouchmove={() => (scrolled = true)}
+      ontouchend={tapNote}
       onfocus={rise}
       oninput={(event) => onchange({ note: event.currentTarget.value })}
       onblur={() => (typing = false)}

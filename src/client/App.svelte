@@ -121,10 +121,15 @@
     else if (scene !== 'sky') leavePlace();
   }
 
+  // Back in the sky, the keys move it again, whatever was pressed last.
+  $effect(() => {
+    if (scene === 'sky' && store.phase === 'in')
+      void tick().then(() => stage?.focus({ preventScroll: true }));
+  });
+
   function press(event: KeyboardEvent) {
     if (event.key !== 'Escape' || scene === 'sky' || store.phase !== 'in') return;
     back();
-    if ((scene as string) === 'sky') stage?.focus();
   }
 
   const todaysRock = $derived(rocks?.find((rock) => rock.date === today));
@@ -302,7 +307,6 @@
     if (scene !== 'place') return;
     fresh = null;
     go('sky');
-    stage?.focus({ preventScroll: true });
   }
 
   // ---------- two rocks for one day

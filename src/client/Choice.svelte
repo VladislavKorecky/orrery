@@ -64,7 +64,6 @@
   }
   section button {
     min-width: 0;
-    max-height: 76dvh;
     padding: 33dvh 0 0;
     text-align: center;
     pointer-events: auto;
@@ -79,6 +78,8 @@
     color: var(--quiet);
   }
   .note {
+    /* Ends above the line about trouble and the word below it */
+    max-height: calc(50dvh - 190px - env(safe-area-inset-bottom));
     display: -webkit-box;
     overflow: hidden;
     font-family: 'Work Sans', sans-serif;
