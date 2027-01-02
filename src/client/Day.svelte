@@ -37,9 +37,9 @@
 <style>
   section {
     position: fixed;
-    left: calc(52 * var(--unit));
+    left: var(--left);
     bottom: calc(20px + env(safe-area-inset-bottom));
-    width: min(calc(100vw - 100 * var(--unit)), 34em);
+    width: min(100vw - var(--left) - var(--right), 34em);
     color: var(--quiet);
     pointer-events: none;
   }

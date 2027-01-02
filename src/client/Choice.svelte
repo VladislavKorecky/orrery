@@ -46,7 +46,7 @@
     text-align: center;
   }
   p {
-    inset: auto 10% 24px;
+    inset: auto 10% calc(24px + env(safe-area-inset-bottom));
     color: var(--quiet);
   }
   div {

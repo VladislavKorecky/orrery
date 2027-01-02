@@ -336,7 +336,9 @@
   <!-- Pressing the word must not close the keyboard first, or the word would move away. -->
   <button
     class="large next right"
-    style:top="{free.top + free.height - 64}px"
+    style:top="calc({free.top + free.height - 64}px - {typing
+      ? '0px'
+      : 'env(safe-area-inset-bottom)'})"
     onpointerdown={(event) => event.preventDefault()}
     onclick={() => onmove(1)}
   >
@@ -428,7 +430,7 @@
     color: var(--quiet);
   }
   .right {
-    right: calc(52 * var(--unit));
+    right: var(--right);
     bottom: auto;
     left: auto;
     transform: none;
@@ -451,8 +453,8 @@
   }
   .note {
     position: fixed;
-    left: calc(52 * var(--unit));
-    width: min(calc(100vw - 104 * var(--unit)), 34em);
+    left: var(--left);
+    width: min(100vw - var(--left) - var(--right), 34em);
     overflow: hidden auto;
   }
   .note button,

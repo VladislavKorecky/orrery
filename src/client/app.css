@@ -13,6 +13,9 @@
   --small: 16px;
   /* One unit of the design, whose screens are 600 wide. Words keep their phone size on a computer. */
   --unit: calc(min(100vw, 430px) / 600);
+  /* Where the words begin, clear of the notch of a phone that is held sideways */
+  --left: max(calc(52 * var(--unit)), calc(env(safe-area-inset-left) + 12px));
+  --right: max(calc(52 * var(--unit)), calc(env(safe-area-inset-right) + 12px));
 }
 
 html,

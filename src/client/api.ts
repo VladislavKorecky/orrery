@@ -1,4 +1,5 @@
 import type { NewRock, Rock, RockContent } from '../shared/rock.ts';
+import { VERSION_NAME } from '../shared/version.ts';
 
 /** The server wants a login first. */
 export class LoggedOut extends Error {}
@@ -8,7 +9,14 @@ export class Refused extends Error {}
 /** After this long without an answer, the connection counts as lost. */
 const PATIENCE = 12_000;
 
+const ownVersion = () =>
+  document.querySelector<HTMLMetaElement>(`meta[name="${VERSION_NAME}"]`)?.content ?? null;
+let replaced = false;
+/** Whether the latest answer came from a server with another version of this page. */
+export const pageIsOld = () => replaced;
+
 async function ask(path: string, method = 'GET', body?: unknown): Promise<Response> {
+  replaced = false;
   const response = await fetch(path, {
     method,
     signal: AbortSignal.timeout(PATIENCE),
@@ -16,6 +24,8 @@ async function ask(path: string, method = 'GET', body?: unknown): Promise<Respon
       ? {}
       : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
   });
+  const version = response.headers.get(VERSION_NAME);
+  replaced = version !== null && ownVersion() !== null && version !== ownVersion();
   if (response.status === 401) throw new LoggedOut();
   return response;
 }
