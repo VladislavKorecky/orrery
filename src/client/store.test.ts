@@ -329,6 +329,73 @@ describe('the store', () => {
     expect([store.rocks?.length, store.hasUnsaved]).toEqual([3, false]);
   });
 
+  describe('changing a stored rock', () => {
+    const changed = (rock: Rock, note = 'Changed'): Unsaved => {
+      return { rock: { ...rock, note }, own: true, tried: false, edits: rock.version };
+    };
+
+    it('keeps its slot and date, and leaves nothing behind', async () => {
+      const store = open();
+      await store.load();
+      const [first] = store.rocks!;
+      expect(await store.save(store.keep(changed(first!)))).toMatchObject({
+        outcome: 'saved',
+        rock: { id: first!.id, slot: 0, date: first!.date, note: 'Changed', version: 2 },
+      });
+      expect([store.rocks?.[0]?.note, store.hasUnsaved]).toEqual(['Changed', false]);
+    });
+
+    it('asks the server nothing when nothing was changed', async () => {
+      const store = open();
+      await store.load();
+      const [first] = store.rocks!;
+      api.editRock = fail(new Error('asked'));
+      expect(await store.save(changed(first!, first!.note))).toMatchObject({ outcome: 'saved' });
+    });
+
+    it('is kept with its rock when saving fails, and not offered as a new day', async () => {
+      const store = open();
+      await store.load();
+      const [first] = store.rocks!;
+      const edit = api.editRock;
+      api.editRock = fail(new TypeError('network'));
+      expect(await store.save(changed(first!))).toMatchObject({ outcome: 'offline' });
+      now = new Date(2027, 0, 9, 22);
+      const later = open();
+      await later.load();
+      expect(later.waiting).toBeNull();
+      expect(later.editOf(first!.id)?.rock.note).toBe('Changed');
+      api.editRock = edit;
+      expect(await later.save(later.editOf(first!.id)!)).toMatchObject({ outcome: 'saved' });
+      expect(later.editOf(first!.id)).toBeNull();
+    });
+
+    it('lets the owner choose when the rock was changed elsewhere', async () => {
+      const store = open();
+      await store.load();
+      const [first] = store.rocks!;
+      remote[0] = { ...first!, version: 2, note: 'Tablet' };
+      const result = await store.save(changed(first!));
+      expect(result).toMatchObject({ outcome: 'taken', rock: { note: 'Tablet', version: 2 } });
+      if (result.outcome !== 'taken') return;
+      expect(await store.replace(result.rock, result.kept)).toMatchObject({ outcome: 'saved' });
+      expect([store.rocks?.[0]?.note, store.hasUnsaved]).toEqual(['Changed', false]);
+    });
+
+    it('becomes a new rock of the same day when the stored one is gone', async () => {
+      const store = open();
+      await store.load();
+      const last = store.rocks!.at(-1)!;
+      remote.pop();
+      const result = await store.save(changed(last));
+      expect(result).toMatchObject({ outcome: 'undone', kept: { rock: { date: last.date } } });
+      expect(store.rocks).toHaveLength(1);
+      expect(store.waiting?.rock).toMatchObject({ date: last.date, note: 'Changed' });
+      expect(store.waiting?.rock.id).not.toBe(last.id);
+      expect(await store.save(store.waiting!)).toMatchObject({ outcome: 'saved' });
+    });
+  });
+
   it('keeps several unsaved rocks, and offers the oldest first', async () => {
     const store = open();
     await store.load();

@@ -1,26 +1,23 @@
 <script lang="ts">
   import type { NewRock, Rock } from '../shared/rock.ts';
-  import { inWords } from './dates.ts';
   import Haze from './Haze.svelte';
 
   type Props = {
     /** The rock that is stored for the day, and the one that is only on this device. */
     theirs: Rock;
     mine: NewRock;
-    today: string;
+    question: string;
     busy: boolean;
     trouble: string;
     onback: () => void;
     onchoose: (which: 'theirs' | 'mine') => void;
   };
-  const { theirs, mine, today, busy, trouble, onback, onchoose }: Props = $props();
+  const { theirs, mine, question, busy, trouble, onback, onchoose }: Props = $props();
 </script>
 
 <Haze wide={1000} tall={440} strength={0.72} shown />
 <section aria-label="Two rocks for one day">
-  <h1 class="ground">
-    {theirs.date === today ? 'Today' : inWords(theirs.date)} already has a rock. Which one stays?
-  </h1>
+  <h1 class="ground">{question}</h1>
   <div>
     {#each [['theirs', theirs, 'Already there'], ['mine', mine, 'From this device']] as const as [which, { note }, label] (which)}
       <button disabled={busy} onclick={() => onchoose(which)}>
@@ -70,6 +67,9 @@
   }
   .text {
     position: relative;
+    width: fit-content;
+    max-width: 320px;
+    margin: 0 auto;
     display: flex;
     flex-direction: column;
     gap: 14px;

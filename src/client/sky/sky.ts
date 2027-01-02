@@ -35,6 +35,8 @@ type Held = {
   goal: { across: number; down: number } | 'slot' | 'hand';
   /** The slot it was offered. It stays the same even if the list of rocks changes meanwhile. */
   slot: number;
+  /** Whether it was taken out of that slot, instead of being new. */
+  lifted: boolean;
   /** When it arrives at the latest, in the time of the page, even if its slot moves away from it. */
   latest: number;
   /** Its radius now, in pixels, and the one it grows to, in units of the design; null is its true size. */
@@ -217,8 +219,9 @@ export function createSky(canvas: HTMLCanvasElement) {
 
   function showRocks() {
     const looks: HeldRock[] = held ? [...rocks, held.look] : rocks;
+    const used = held?.lifted ? rocks.length : looks.length;
     numbers = new Float32Array(looks.length * PLACE_NUMBERS);
-    renderer?.setOrbits(layout.usedOrbits(Math.min(looks.length, SYSTEM_SIZE)));
+    renderer?.setOrbits(layout.usedOrbits(Math.min(used, SYSTEM_SIZE)));
     renderer?.setRocks(looks);
     changed = true;
   }
@@ -255,7 +258,9 @@ export function createSky(canvas: HTMLCanvasElement) {
     rocks.forEach((rock, row) => {
       const position = positionOf(rock.slot, time);
       const at = project(now, position);
-      put(row, at, rockRadius(rock.size) * at.scale, position, sun);
+      // A rock that was lifted out is the one that is held.
+      const radius = held?.lifted && held.slot === rock.slot ? 0 : rockRadius(rock.size) * at.scale;
+      put(row, at, radius, position, sun);
     });
     if (held) {
       const position = positionOf(nextSlot(), time);
@@ -421,15 +426,16 @@ export function createSky(canvas: HTMLCanvasElement) {
       return flyTo(back, duration, (time) => positionOf(slot, time));
     },
 
-    /** Lets a rock float over the sky. It comes in from below, or out of its slot if it was there before. */
-    hold(look: HeldRock, from: 'below' | 'slot' = 'below') {
+    /** Lets a rock float over the sky. A new one comes in from below, and a stored one out of its slot. */
+    hold(look: HeldRock, lifted: number | null = null) {
       const at = { x: size.width / 2, y: size.height * 1.15 };
       held = null; // The next slot is counted anew.
       held = {
         look,
         at,
         goal: BELOW,
-        slot: nextSlot(),
+        slot: lifted ?? nextSlot(),
+        lifted: lifted !== null,
         latest: Infinity,
         radius: 0,
         pose: null,
@@ -437,7 +443,7 @@ export function createSky(canvas: HTMLCanvasElement) {
         arrive() {},
       };
       const { x, y, radius } = nextPlace();
-      if (from === 'slot') Object.assign(at, { x, y });
+      if (lifted !== null) Object.assign(at, { x, y });
       held.radius = radius;
       showRocks();
     },
@@ -469,6 +475,11 @@ export function createSky(canvas: HTMLCanvasElement) {
 
     hide(hidden: boolean) {
       if (held) held.hidden = hidden;
+    },
+
+    /** Shows the stored rock again that the held one was lifted out of, next to it. */
+    compare() {
+      if (held) held.lifted = false;
     },
 
     /** Takes the held rock off the screen. */

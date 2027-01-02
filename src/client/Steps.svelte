@@ -16,13 +16,15 @@
     sky: Sky;
     rock: NewRock;
     step: Step;
+    /** The stored rock that is being changed, or null for a new one. */
+    original: Pick<NewRock, 'outline' | 'line'> | null;
     /** The slot that the rock will take. */
     slot: number;
     onchange: (change: Partial<NewRock>) => void;
     /** Goes on to the next step, or back to the one before. */
     onmove: (by: 1 | -1) => void;
   };
-  const { sky, rock, step, slot, onchange, onmove }: Props = $props();
+  const { sky, rock, step, original, slot, onchange, onmove }: Props = $props();
 
   const NAMES = ['brown', 'ochre', 'olive', 'sand', 'grey', 'sage', 'rust', 'cream'];
   const MIDDLE = { across: 0.5, down: 0.42 };
@@ -54,11 +56,15 @@
 
   type Drawing = Pick<NewRock, 'outline' | 'line'>;
   // svelte-ignore state_referenced_locally
-  let drawings: Drawing[] = $state.raw(rock.line ? [rock] : []);
+  let drawings: Drawing[] = $state.raw(
+    rock.line && JSON.stringify(rock.outline) !== JSON.stringify(original?.outline) ? [rock] : [],
+  );
   let stroke: Point[] = $state.raw([]);
   let strokeFades = $state(false);
   $effect(() => {
-    sky.hide(step === 'shape' && (!drawings.length || (stroke.length > 0 && !strokeFades)));
+    sky.hide(
+      step === 'shape' && ((!drawings.length && !original) || (stroke.length > 0 && !strokeFades)),
+    );
     return () => sky.hide(false);
   });
 
@@ -88,8 +94,8 @@
 
   function undoDrawing() {
     drawings = drawings.slice(0, -1);
-    // Without any drawing it is a ready-made rock again.
-    const last = drawings.at(-1);
+    // Without any drawing it is the stored rock or a ready-made one again.
+    const last = drawings.at(-1) ?? original;
     onchange(last ? { outline: last.outline, line: last.line } : { outline: readyMade().outline, line: null }); // prettier-ignore
   }
 
@@ -289,7 +295,7 @@
 >
   <svg aria-hidden="true">
     {#if step === 'shape'}
-      {#if !drawings.length && !stroke.length}
+      {#if !drawings.length && !original && !stroke.length}
         <path
           class="dotted faint"
           d={outlinePath}

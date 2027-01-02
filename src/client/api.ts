@@ -80,7 +80,7 @@ export async function undoRock({ id, version }: Rock): Promise<'undone' | Confli
 
 /** Replaces the content of a rock, if it is still at the version that is known here. */
 export async function editRock(
-  { id, version }: Rock,
+  { id, version }: Pick<Rock, 'id' | 'version'>,
   content: RockContent,
 ): Promise<{ rock: Rock } | Conflict> {
   const { date, outline, line, size, colour, note } = content;

@@ -9,6 +9,8 @@ export type Unsaved = {
   tried: boolean;
   /** Whether it stays when its day is over, because the server lasting it or has undone it already. */
   lasting?: boolean;
+  /** If it is a change to the stored rock with the same ID, the version of that rock which was changed. */
+  edits?: number;
   /** The stored rock that it came loose from, as long as it is not certain that this one was undone. */
   from?: string;
 };
@@ -60,8 +62,8 @@ export type Keeper = ReturnType<typeof createKeeper>;
 /** What was kept by an older version, or damaged, is left out instead of breaking the app. */
 function check(kept: Unsaved): Unsaved[] {
   try {
-    const { own, tried, lasting, from } = kept;
-    return [{ rock: readNewRock(kept.rock), own, tried, lasting, from }];
+    const { own, tried, lasting, edits, from } = kept;
+    return [{ rock: readNewRock(kept.rock), own, tried, lasting, edits, from }];
   } catch {
     return [];
   }

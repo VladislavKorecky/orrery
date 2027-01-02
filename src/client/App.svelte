@@ -97,7 +97,7 @@
   $effect(() => {
     if (store.phase !== 'login') return;
     sky?.drop();
-    fresh = null;
+    [fresh, original, rival] = [null, null, null];
     busy = false;
     go('sky');
   });
@@ -165,10 +165,6 @@
   const openRock = $derived.by(
     () => (scene === 'day' && rocks?.find((rock) => rock.id === openId)) || null,
   );
-  const undoable = $derived(
-    openRock !== null && openRock.id === rocks?.at(-1)?.id && openRock.undoUntil > now.getTime(),
-  );
-
   function openDay(rock: SkyRock) {
     openId = rock.id;
     go('day');
@@ -185,24 +181,47 @@
     if (scene === 'day' && !openRock && !busy) closeDay();
   });
 
-  async function undo() {
-    if (!openRock || busy) return;
+  /** Lifts the open rock out of its orbit, and leads through the steps with it. */
+  async function edit() {
+    if (!openRock || !sky || busy) return;
     busy = true;
-    trouble = '';
-    const result = await store.undo(openRock);
-    now = new Date();
-    if (typeof result === 'object') {
-      await tick();
-      startPlacing(result, 'slot');
-    } else if (result === 'too late') trouble = 'This rock can no longer be undone';
-    else if (result === 'offline') trouble = 'No connection';
+    const { id, date, outline, line, size, colour, note, undoUntil, version } = openRock;
+    const rock = { id, date, outline, line, size, colour, note, undoUntil };
+    // A change that could not be saved before goes on where it was left.
+    fresh = store.editOf(id) ?? { rock, own: true, tried: false, edits: version };
+    original = openRock;
+    slot = openRock.slot;
+    sky.hold(openRock, slot);
+    sky.reshape(fresh.rock);
+    await showPlace(true);
     busy = false;
+    if (scene === 'place') startSteps('shape');
   }
+
+  /** Puts the rock back as it was. A change that was to be saved already stays on the device. */
+  async function cancelEdit() {
+    if (!fresh || !original || !sky) return;
+    busy = true;
+    if (!fresh.tried) store.forget(fresh.rock.id);
+    sky.reshape(original);
+    openDay(original);
+    await sky.release('slot');
+    busy = false;
+    [fresh, original] = [null, null];
+    if (scene === 'day') sky.drop();
+  }
+  const unfinished = $derived(
+    openRock && store.editOf(openRock.id)?.tried
+      ? 'A change is not saved yet. Edit to try again'
+      : '',
+  );
 
   // ---------- adding a rock
 
-  /** The rock that is being added. */
+  /** The rock that is being added or changed. */
   let fresh: Unsaved | null = $state.raw(null);
+  /** The stored rock while it is being changed. */
+  let original: Rock | null = $state.raw(null);
   let slot = $state(0);
   let placed = $state(false);
   /** Whether the steps were gone through just now, so that "Back" leads to the last one. */
@@ -211,11 +230,11 @@
   const makeRock = (): NewRock => ({ ...readyMade(), id: newId(), ...dated() });
   const dated = () => ({ date: today, undoUntil: endOfDay(now).getTime() });
 
-  function startPlacing(unsaved: Unsaved, from: 'below' | 'slot' = 'below') {
-    fresh = unsaved;
+  function startPlacing(unsaved: Unsaved) {
+    [fresh, original] = [unsaved, null];
     slot = rocks!.length;
-    sky?.hold(unsaved.rock, from);
-    showPlace(false);
+    sky?.hold(unsaved.rock);
+    void showPlace(false);
   }
 
   /** Shows the rock below its place in the orbit. */
@@ -223,14 +242,14 @@
     through = afterSteps;
     placed = false;
     go('place');
-    void sky?.release('below');
     void sky?.visit(slot, { size: fresh!.rock.size, down: 0.33 });
+    return sky?.release('below');
   }
 
   function leavePlace() {
     // A rock with nothing of the owner's in it can be left behind.
     if (fresh && !fresh.own && !fresh.tried) store.forget(fresh.rock.id);
-    [fresh, rival] = [null, null];
+    [fresh, original, rival] = [null, null, null];
     sky?.drop();
     go('sky');
     void sky?.leave();
@@ -241,6 +260,8 @@
     undone: 'This rock was undone on another device. Place it again to keep it',
     refused: 'The rock was not accepted. Is the date of this device right?',
   };
+
+  const NOT_CHANGED = 'No connection. The change is kept here, try again later';
 
   const word = $derived.by(() => {
     if (through) return null;
@@ -264,14 +285,15 @@
   function move(by: 1 | -1) {
     const next = STEPS[STEPS.indexOf(step) + by];
     if (next) step = next;
-    else showPlace(by === 1);
+    else if (by === -1 && original) void cancelEdit();
+    else void showPlace(by === 1);
   }
 
   /** Every change is kept on the device right away. */
   function change(changes: Partial<NewRock>) {
     now = new Date();
     // Until saving is tried, the rock belongs to the day on which it was last changed.
-    const day = fresh!.tried ? {} : dated();
+    const day = fresh!.tried || original ? {} : dated();
     fresh = store.keep({ ...fresh!, rock: { ...fresh!.rock, ...changes, ...day }, own: true });
     sky?.reshape(fresh.rock);
   }
@@ -283,14 +305,19 @@
     trouble = '';
     // The day of a rock is the one on which it is placed, also if the app was open for longer.
     now = new Date();
-    if (!fresh.tried) fresh = { ...fresh, rock: { ...fresh.rock, ...dated() } };
+    if (!fresh.tried && !original) fresh = { ...fresh, rock: { ...fresh.rock, ...dated() } };
     const [result] = await Promise.all([store.save(fresh), sky.release('slot')]);
     if (result.outcome === 'saved') await settle();
     else if (result.outcome !== 'logged out') {
       fresh = result.kept;
       if (result.outcome === 'taken') meet(result.rock);
-      else {
-        trouble = TROUBLES[result.outcome];
+      else if (result.outcome === 'undone' && original) {
+        // The rock to change is gone, so this becomes a new one for the same day.
+        await tick();
+        startPlacing(result.kept);
+        trouble = TROUBLES.undone;
+      } else {
+        trouble = result.outcome === 'offline' && original ? NOT_CHANGED : TROUBLES[result.outcome];
         void sky.release('below');
       }
     }
@@ -302,10 +329,12 @@
     placed = true;
     await tick();
     sky!.drop();
-    void sky!.showWhole(3200);
+    // After a new rock the whole system comes into view, and after a change the view from before.
+    if (original) void sky!.leave(2400);
+    else void sky!.showWhole(3200);
     await new Promise((over) => setTimeout(over, 700));
     if (scene !== 'place') return;
-    fresh = null;
+    [fresh, original] = [null, null];
     go('sky');
   }
 
@@ -324,10 +353,17 @@
     }
     rival = rock;
     go('choice');
+    sky!.compare();
     const size = Math.max(rock.size, fresh!.rock.size);
     void sky!.visit(rock.slot, { size, across: 0.27, down: 0.33 });
     sky!.pose({ across: 0.73, down: 0.33 });
   }
+
+  const question = $derived.by(() => {
+    if (original) return 'This rock was changed on another device. Which one stays?';
+    const day = rival?.date === today ? 'Today' : inWords(rival?.date ?? today);
+    return `${day} already has a rock. Which one stays?`;
+  });
 
   async function settleFor(which: 'theirs' | 'mine') {
     if (busy || !rival || !fresh) return;
@@ -374,7 +410,7 @@
   {:else if store.phase === 'in'}
     <Hint shown={hinting && scene === 'sky'} />
     <Controls shown={scene === 'controls'} {main} onmain={choose} />
-    <Day rock={openRock} {undoable} {trouble} onundo={undo} onback={back} />
+    <Day rock={openRock} trouble={trouble || unfinished} onedit={edit} onback={back} />
     {#if scene === 'place' && fresh && sky}
       <Place
         {sky}
@@ -388,12 +424,12 @@
         onback={back}
       />
     {:else if scene === 'steps' && fresh && sky}
-      <Steps {sky} rock={fresh.rock} {step} {slot} onchange={change} onmove={move} />
+      <Steps {sky} rock={fresh.rock} {step} {original} {slot} onchange={change} onmove={move} />
     {:else if scene === 'choice' && fresh && rival}
       <Choice
         theirs={rival}
         mine={fresh.rock}
-        {today}
+        {question}
         {busy}
         {trouble}
         onback={back}

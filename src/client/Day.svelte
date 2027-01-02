@@ -7,13 +7,11 @@
   type Props = {
     /** The open day, or null. */
     rock: Rock | null;
-    /** Whether the rock can still be undone. */
-    undoable: boolean;
     trouble: string;
-    onundo: () => void;
+    onedit: () => void;
     onback: () => void;
   };
-  const { rock, undoable, trouble, onundo, onback }: Props = $props();
+  const { rock, trouble, onedit, onback }: Props = $props();
 
   // The last day stays readable while it fades away.
   let shownRock: Rock | null = $state.raw(null);
@@ -46,7 +44,7 @@
       <p class="word note" style:--turn={3}>{shownRock.note}</p>
     {/if}
     <div class="word" style:--turn={4}>
-      {#if undoable}<button onclick={onundo}>Undo</button>{/if}
+      <button onclick={onedit}>Edit</button>
       <button onclick={onback}>Back</button>
     </div>
     <p class="word" role="status">{trouble}</p>

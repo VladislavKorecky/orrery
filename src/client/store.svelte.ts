@@ -51,6 +51,13 @@ export function createStore(
     unsaved = keeper.read();
   }
 
+  /** Makes a new rock of a change whose stored rock is gone. It keeps its date. */
+  function detach(kept: Unsaved): Unsaved {
+    forget(kept.rock.id);
+    const rock = { ...kept.rock, id: newId() };
+    return keep({ ...kept, rock, tried: true, edits: undefined });
+  }
+
   function leave(): { outcome: 'logged out' } {
     changes++;
     // Behind the login the sky is empty. Unsaved rocks stay on the device for after it.
@@ -64,6 +71,12 @@ export function createStore(
     // eslint-disable-next-line svelte/prefer-svelte-reactivity -- only read, never changed
     const today = dayOf(new Date(now()));
     for (const kept of keeper.read()) {
+      if (kept.edits !== undefined) {
+        const stored = loaded.find(({ id }) => id === kept.rock.id);
+        if (!stored) detach(kept);
+        else if (sameContent(stored, kept.rock)) keeper.remove(kept.rock.id);
+        continue;
+      }
       const { rock, tried, lasting, from } = kept;
       // The answer to an earlier attempt may have got lost although the rock was saved. If it was changed
       // since then, the changes still have to be saved.
@@ -116,6 +129,37 @@ export function createStore(
     return { outcome: 'refused', kept: keep({ ...kept, tried: false, lasting: true }) };
   }
 
+  /** Saves the change to a stored rock, unless that one was changed elsewhere in the meantime. */
+  async function saveEdit(fresh: Unsaved, version: number): Promise<Saved> {
+    const { id } = fresh.rock;
+    const stored = rocks?.find((rock) => rock.id === id);
+    if (stored && !fresh.tried && sameContent(stored, fresh.rock)) {
+      forget(id);
+      return { outcome: 'saved', rock: stored };
+    }
+    changes++;
+    const kept = keep({ ...fresh, tried: true });
+    try {
+      const result = await api.editRock({ id, version }, contentOf(fresh.rock));
+      if (!('conflict' in result)) {
+        forget(id);
+        await include(result.rock);
+        return { outcome: 'saved', rock: result.rock };
+      }
+      if (result.rock) {
+        await include(result.rock);
+        return phase === 'in'
+          ? { outcome: 'taken', rock: result.rock, kept }
+          : { outcome: 'logged out' };
+      }
+      const loose = detach(kept);
+      await load();
+      return phase === 'in' ? { outcome: 'undone', kept: loose } : { outcome: 'logged out' };
+    } catch (error) {
+      return failed(error, kept);
+    }
+  }
+
   return {
     get phase() {
       return phase;
@@ -129,17 +173,24 @@ export function createStore(
     },
     /** The rock that waits to be added next. One whose saving was tried comes first, the oldest before the others. */
     get waiting(): Unsaved | null {
-      const tried = unsaved.filter((kept) => kept.tried);
+      const added = unsaved.filter((kept) => kept.edits === undefined);
+      const tried = added.filter((kept) => kept.tried);
       const oldest = tried.toSorted((a, b) => a.rock.date.localeCompare(b.rock.date))[0];
-      return oldest ?? unsaved.findLast((kept) => !kept.from) ?? null;
+      return oldest ?? added.findLast((kept) => !kept.from) ?? null;
     },
     load,
+
+    /** The change to a stored rock that is still kept here, if there is one. */
+    editOf: (id: string) =>
+      unsaved.find((kept) => kept.edits !== undefined && kept.rock.id === id) ?? null,
+
     keep,
     forget,
 
     /** Saves a rock. Until the server has it, it is kept on this device. */
     async save(fresh: Unsaved): Promise<Saved> {
       const { rock } = fresh;
+      if (fresh.edits !== undefined) return saveEdit(fresh, fresh.edits);
       changes++;
       const kept = keep({ rock, own: fresh.own, tried: true });
       try {

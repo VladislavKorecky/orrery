@@ -54,7 +54,13 @@ A rock that was changed is kept on the device from the first change on. If it is
 
 If the day has gained another rock in the meantime, placing the rock or opening the day shows both. They float side by side with their notes, "Already there" on the left and "From this device" on the right, under the question "Which one stays?" Tapping one keeps it; "Back" puts the decision off. A ready-made rock holds nothing that could be lost, so the other rock simply opens.
 
-Once the current day has its rock, "New day" in the controls reads "Today". It opens that rock like any old day, with "Edit" and, [for as long as it is possible](product.md#adding-a-rock), "Undo" below it. An undone rock comes loose and waits below its outline again, with its drawing and note, to be changed, placed anew or left behind. Left behind, one with a drawing or a note is kept like any changed rock.
+Once the current day has its rock, "New day" in the controls reads "Today" and opens that rock like any old day.
+
+## Editing
+
+"Edit" below an open day lifts its rock out of the orbit, where the dotted outline stays behind. The same steps follow, starting from the rock as it is, and at the end it is carried back into its outline, which saves the change. "Back" from the first step puts the rock back as it was.
+
+If the change cannot be saved, it is kept on the device, and "Edit" on that day goes on with it. If the rock was changed on another device in the meantime, both versions are shown to choose from, as with two rocks for one day.
 
 The arrow keys choose the colour and the size. A shape cannot be drawn with the keyboard, but the step can be skipped.
 
