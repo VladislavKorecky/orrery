@@ -1,0 +1,38 @@
+# Orrery: every day you show up adds a rock to your sky.
+# https://github.com/VladislavKorecky/orrery
+#
+# This file is the whole deployment. Paste it into the Docker UI of the NAS and, before the first
+# start, fill in PASSWORD below. Never commit the filled-in copy.
+#
+# The reverse proxy forwards to http://orrery:3000 on the network proxynet-ipv6 and has to pass on
+# Host and X-Forwarded-Proto. See docs/operations.md for the proxy, updates and the data.
+
+services:
+  orrery:
+    image: ghcr.io/vladislavkorecky/orrery:latest
+    # Looks for a newer version whenever the project is deployed. A restart keeps the version it has.
+    pull_policy: always
+    container_name: orrery
+    restart: unless-stopped
+    environment:
+      # The password for logging in, at least 8 characters. The app does not start without it.
+      # A $ has to be written as $$. Changing it logs out every device.
+      PASSWORD: ''
+      TZ: Europe/Prague
+    volumes:
+      # All rocks and notes. This folder is the only copy. Stop the project before copying it.
+      - ./data:/data
+    networks:
+      - proxynet-ipv6
+    # Only for trying it out without the proxy, at http://<address of the NAS>:3000
+    # ports:
+    #   - '3000:3000'
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+
+networks:
+  proxynet-ipv6:
+    external: true

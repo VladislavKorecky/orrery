@@ -41,4 +41,5 @@ In development the password is `evening-rock`, unless `PASSWORD` is set.
 - [Product](docs/product.md): exact behaviour of adding, editing, back-dating and revisiting rocks
 - [Sky](docs/sky.md): the solar systems, layout, art style and performance, with reference images; read before visual or rendering work
 - [Interface](docs/interface.md): controls, gestures, tints and lettering, with reference images; read before designing or building a screen
+- [Operations](docs/operations.md): image, first start on the NAS, reverse proxy, updates and data; read before deploying or changing the Compose file
 - [Architecture](docs/architecture.md): stack, data, hosting and security; read before building the app or changing stored data

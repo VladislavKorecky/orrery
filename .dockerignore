@@ -1,0 +1,11 @@
+.git
+.github
+.playwright-mcp
+node_modules
+dist
+data
+backups
+design
+docs
+.env*
+*.db*
