@@ -48,9 +48,11 @@
   }
   function letGo(event: PointerEvent) {
     if (!hand || hand.id !== event.pointerId) return;
+    const { moved } = hand;
     hand = null;
     const now = sky.places();
-    if (!now) return;
+    // The place may pass under a rock that was only touched.
+    if (!now || !moved) return;
     const away = Math.hypot(now.rock.x - now.slot.x, now.rock.y - now.slot.y);
     if (event.type === 'pointerup' && away < Math.max(CATCH, now.slot.radius)) onplace();
     else void sky.release('below');

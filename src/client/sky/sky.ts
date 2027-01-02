@@ -84,6 +84,8 @@ export function createSky(canvas: HTMLCanvasElement) {
   let coast: { x: number; y: number } | null = null;
   /** Changes whenever the camera gets something else to do, so that a fade knows it is outdated. */
   let order = 0;
+  /** Where a fade leads that has not got there yet. */
+  let ahead: Aim | null = null;
   /** The timer of the opening while it waits, GLIDING while it moves, 0 when it is over. */
   let opening = 0;
   let held: Held | null = null;
@@ -125,6 +127,7 @@ export function createSky(canvas: HTMLCanvasElement) {
     order++;
     endFlight();
     hand = now;
+    ahead = null;
     aim = byHand;
     return now;
   }
@@ -153,8 +156,10 @@ export function createSky(canvas: HTMLCanvasElement) {
 
   async function fadeTo(to: Aim) {
     const mine = order;
+    ahead = to;
     await canvas.animate({ opacity: [1, 0] }, 250).finished;
     if (mine !== order) return;
+    ahead = null;
     aim = to;
     changed = true;
     await canvas.animate({ opacity: [0, 1] }, 350).finished;
@@ -381,7 +386,7 @@ export function createSky(canvas: HTMLCanvasElement) {
       duration = 1400,
     ) {
       const zoom = 'size' in to ? closeZoom(to.size) : to.zoom * unit(size);
-      home = { aim: home?.aim ?? aim, slot };
+      home = { aim: home?.aim ?? ahead ?? aim, slot };
       const there = following(slot, zoom, to.across ?? 0.5, to.down);
       return flyTo(there, duration, (time) => positionOf(slot, time));
     },

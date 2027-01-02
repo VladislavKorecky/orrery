@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { NewRock, Rock } from '../shared/rock.ts';
 import { LoggedOut, Refused } from './api.ts';
 import { type Api, createStore, newId } from './store.svelte.ts';
-import { createKeeper } from './unsaved.ts';
+import { createKeeper, type Unsaved } from './unsaved.ts';
 
 const NOW = new Date(2027, 0, 2, 22);
 const fresh = (change: Partial<NewRock> = {}): NewRock => ({
@@ -15,6 +15,11 @@ const fresh = (change: Partial<NewRock> = {}): NewRock => ({
   note: '',
   undoUntil: new Date(2027, 0, 3, 4).getTime(),
   ...change,
+});
+const draft = (change: Partial<NewRock> = {}, own = false): Unsaved => ({
+  rock: fresh(change),
+  own,
+  tried: false,
 });
 const stored = (slot: number, change: Partial<Rock> = {}): Rock => ({
   ...fresh({ date: `2026-12-0${slot + 1}` }),
@@ -92,15 +97,15 @@ describe('the store', () => {
   it('saves a rock and then has nothing unsaved', async () => {
     const store = open();
     await store.load();
-    expect(await store.save(fresh(), false)).toMatchObject({ outcome: 'saved', rock: { slot: 2 } });
-    expect([store.rocks?.length, store.unsaved, shelf.size]).toEqual([3, null, 0]);
+    expect(await store.save(draft())).toMatchObject({ outcome: 'saved', rock: { slot: 2 } });
+    expect([store.rocks?.length, store.waiting, shelf.size]).toEqual([3, null, 0]);
   });
 
   it('also shows what another device added before', async () => {
     const store = open();
     await store.load();
     remote.push(stored(2));
-    await store.save(fresh(), false);
+    await store.save(draft());
     expect(store.rocks?.map(({ slot }) => slot)).toEqual([0, 1, 2, 3]);
   });
 
@@ -108,24 +113,25 @@ describe('the store', () => {
     const store = open();
     await store.load();
     api.addRock = fail(new TypeError('network'));
-    const rock = fresh({ note: 'Socks' });
-    expect(await store.save(rock, true)).toEqual({ outcome: 'offline' });
+    const { rock } = draft({ note: 'Socks' });
+    const kept = { rock, own: true, tried: true };
+    expect(await store.save({ ...kept, tried: false })).toEqual({ outcome: 'offline', kept });
     now = new Date(2027, 0, 9, 22);
     const later = open();
-    expect(later.unsaved).toBeNull();
+    expect(later.waiting).toBeNull();
     await later.load();
-    expect(later.unsaved).toEqual({ rock, own: true, tried: true });
+    expect(later.waiting).toEqual(kept);
   });
 
   it('shows an unsaved rock only after the login', async () => {
     const store = open();
     await store.load();
     api.addRock = fail(new LoggedOut());
-    const rock = fresh();
-    expect(await store.save(rock, true)).toEqual({ outcome: 'logged out' });
-    expect([store.phase, store.rocks, store.unsaved]).toEqual(['login', [], null]);
+    const { rock } = draft();
+    expect(await store.save({ rock, own: true, tried: false })).toEqual({ outcome: 'logged out' });
+    expect([store.phase, store.rocks, store.waiting]).toEqual(['login', [], null]);
     await store.load();
-    expect(store.unsaved?.rock).toEqual(rock);
+    expect(store.waiting?.rock).toEqual(rock);
   });
 
   it('notices on every loading that a rock arrived although the answer got lost', async () => {
@@ -136,10 +142,10 @@ describe('the store', () => {
       await add(rock);
       throw new TypeError('network');
     };
-    await store.save(fresh(), false);
-    expect(store.unsaved).not.toBeNull();
+    await store.save(draft());
+    expect(store.waiting).not.toBeNull();
     await store.load();
-    expect([store.unsaved, store.rocks?.length]).toEqual([null, 3]);
+    expect([store.waiting, store.rocks?.length]).toEqual([null, 3]);
   });
 
   it('keeps the unsaved rock when the day has another one, and shows that one', async () => {
@@ -148,9 +154,10 @@ describe('the store', () => {
     const other = stored(2, { date: '2027-01-02' });
     remote.push(other);
     api.addRock = async () => ({ conflict: 'date taken', rock: other });
-    const rock = fresh({ note: 'Mine' });
-    expect(await store.save(rock, true)).toEqual({ outcome: 'taken', rock: other });
-    expect(store.unsaved?.rock).toEqual(rock);
+    const { rock } = draft({ note: 'Mine' });
+    const kept = { rock, own: true, tried: true };
+    expect(await store.save(kept)).toEqual({ outcome: 'taken', rock: other, kept });
+    expect(store.waiting?.rock).toEqual(rock);
     expect(store.rocks).toContainEqual(other);
   });
 
@@ -162,17 +169,16 @@ describe('the store', () => {
       await add(rock);
       throw new TypeError('network');
     };
-    const rock = fresh();
-    await store.save(rock, true);
-    store.keep({ ...rock, note: 'Later' }, true);
-    expect(store.unsaved?.tried).toBe(true);
+    const { rock } = draft();
+    await store.save({ rock, own: true, tried: false });
+    store.keep({ rock: { ...rock, note: 'Later' }, own: true, tried: true });
     await store.load();
-    expect(store.unsaved?.rock.note).toBe('Later');
+    expect(store.waiting?.rock.note).toBe('Later');
     // The server answers a repeated request with the rock as it is there.
     api.addRock = async () => ({ rock: { ...remote.at(-1)! } });
-    expect(await store.save(store.unsaved!.rock, true)).toMatchObject({ outcome: 'saved' });
+    expect(await store.save(store.waiting!)).toMatchObject({ outcome: 'saved' });
     expect([remote.length, remote.at(-1)?.note]).toEqual([3, 'Later']);
-    expect([store.unsaved, store.rocks?.at(-1)?.note]).toEqual([null, 'Later']);
+    expect([store.waiting, store.rocks?.at(-1)?.note]).toEqual([null, 'Later']);
   });
 
   it('puts the chosen content into the stored rock, which keeps its slot and date', async () => {
@@ -180,8 +186,8 @@ describe('the store', () => {
     remote = [other, stored(1)];
     const store = open();
     await store.load();
-    store.keep(fresh({ date: '2027-01-01', note: 'Mine' }), true);
-    expect(await store.replace(other)).toMatchObject({ outcome: 'saved' });
+    const mine = store.keep(draft({ note: 'Mine' }, true));
+    expect(await store.replace(other, mine)).toMatchObject({ outcome: 'saved' });
     expect(store.rocks).toHaveLength(2);
     expect(store.rocks?.[0]).toMatchObject({
       id: other.id,
@@ -189,7 +195,7 @@ describe('the store', () => {
       date: '2027-01-02',
       note: 'Mine',
     });
-    expect(store.unsaved).toBeNull();
+    expect(store.waiting).toBeNull();
   });
 
   it('asks again when the stored rock changed while choosing', async () => {
@@ -197,51 +203,141 @@ describe('the store', () => {
     remote = [{ ...other, version: 2, note: 'Newer' }];
     const store = open();
     await store.load();
-    store.keep(fresh({ note: 'Mine' }), true);
-    expect(await store.replace(other)).toMatchObject({ outcome: 'taken', rock: { note: 'Newer' } });
-    expect(store.unsaved?.rock.note).toBe('Mine');
+    const mine = store.keep(draft({ note: 'Mine' }, true));
+    expect(await store.replace(other, mine)).toMatchObject({
+      outcome: 'taken',
+      rock: { note: 'Newer' },
+    });
+    expect(store.waiting?.rock.note).toBe('Mine');
   });
 
   it('gives a rock that was undone elsewhere a new ID, but not another date', async () => {
     const store = open();
     await store.load();
     api.addRock = async () => ({ conflict: 'undone' });
-    const rock = fresh({ date: '2027-01-01' });
-    expect(await store.save(rock, false)).toEqual({ outcome: 'undone' });
-    expect(store.unsaved).toMatchObject({ rock: { date: '2027-01-01' }, tried: true });
-    expect(store.unsaved?.rock.id).not.toBe(rock.id);
+    const { rock } = draft({ date: '2027-01-01' });
+    expect(await store.save({ rock, own: false, tried: true })).toMatchObject({
+      outcome: 'undone',
+    });
+    expect(store.waiting).toMatchObject({ rock: { date: '2027-01-01' }, tried: true });
+    expect(store.waiting?.rock.id).not.toBe(rock.id);
   });
 
   it('tells a refusal from a lost connection, and lets the date be chosen anew', async () => {
     const store = open();
     await store.load();
     api.addRock = fail(new Refused('invalid date'));
-    expect(await store.save(fresh(), true)).toEqual({ outcome: 'refused' });
-    expect(store.unsaved?.tried).toBe(false);
+    expect(await store.save(draft({}, true))).toMatchObject({ outcome: 'refused' });
+    expect(store.waiting?.tried).toBe(false);
+    // Correcting the clock moves the device to another day.
+    now = new Date(2026, 11, 30, 22);
+    await store.load();
+    expect(store.waiting?.own).toBe(true);
   });
 
   it('keeps an undone rock on the device', async () => {
     const store = open();
     await store.load();
-    const { rock } = (await store.save(fresh({ note: 'Socks' }), true)) as { rock: Rock };
-    expect(await store.undo(rock)).toBe('undone');
+    const { rock } = (await store.save(draft({ note: 'Socks' }, true))) as { rock: Rock };
+    expect(await store.undo(rock)).toMatchObject({ rock: { note: 'Socks' } });
     expect(store.rocks).toHaveLength(2);
-    expect(store.unsaved).toMatchObject({ rock: { note: 'Socks' }, own: true, tried: false });
-    expect(store.unsaved?.rock.id).not.toBe(rock.id);
-    expect(store.unsaved?.rock).not.toHaveProperty('slot');
+    expect(store.waiting).toMatchObject({ rock: { note: 'Socks' }, own: true, tried: false });
+    expect(store.waiting?.rock.id).not.toBe(rock.id);
+    expect(store.waiting?.rock).not.toHaveProperty('slot');
     expect(shelf.size).toBe(1);
+  });
+
+  it('does not lose an undone rock when the answer gets lost', async () => {
+    const store = open();
+    await store.load();
+    const { rock } = (await store.save(draft({ note: 'Socks' }, true))) as { rock: Rock };
+    const undo = api.undoRock;
+    api.undoRock = async (gone) => {
+      await undo(gone);
+      throw new TypeError('network');
+    };
+    expect(await store.undo(rock)).toBe('offline');
+    await store.load();
+    expect(store.rocks).toHaveLength(2);
+    expect(store.waiting?.rock.note).toBe('Socks');
+  });
+
+  it('keeps no second copy when an undo did not get through', async () => {
+    const store = open();
+    await store.load();
+    const { rock } = (await store.save(draft({ note: 'Socks' }, true))) as { rock: Rock };
+    api.undoRock = fail(new TypeError('network'));
+    await store.undo(rock);
+    expect(store.waiting).toBeNull();
+    await store.undo(rock);
+    expect(JSON.parse([...shelf.values()][0]!)).toHaveLength(1);
+    await store.load();
+    expect([store.rocks?.length, store.hasUnsaved]).toEqual([3, false]);
+  });
+
+  it('keeps several unsaved rocks, and offers the oldest first', async () => {
+    const store = open();
+    await store.load();
+    const { rock } = (await store.save(draft({ note: 'Today' }, true))) as { rock: Rock };
+    const add = api.addRock;
+    api.addRock = fail(new TypeError('network'));
+    await store.save(draft({ date: '2027-01-01', note: 'Yesterday' }, true));
+    await store.undo(rock);
+    expect(store.waiting?.rock.note).toBe('Yesterday');
+    api.addRock = add;
+    await store.save(store.waiting!);
+    expect(store.waiting?.rock.note).toBe('Today');
+  });
+
+  it('leaves the unsaved rock of another window alone', async () => {
+    const [a, b] = [open(), open()];
+    await a.load();
+    await b.load();
+    const add = api.addRock;
+    api.addRock = fail(new TypeError('network'));
+    await a.save(draft({ note: 'A' }, true));
+    api.addRock = add;
+    await b.save(draft({ date: '2027-01-01' }));
+    const later = open();
+    await later.load();
+    expect(later.waiting?.rock.note).toBe('A');
+  });
+
+  it('keeps an unsaved rock until the page is closed when the browser stores nothing', async () => {
+    const blocked = () => {
+      throw new DOMException('denied', 'SecurityError');
+    };
+    const store = createStore(api, createKeeper(blocked), () => now.getTime());
+    await store.load();
+    api.addRock = fail(new LoggedOut());
+    await store.save(draft({ note: 'Socks' }, true));
+    await store.load();
+    expect(store.waiting?.rock.note).toBe('Socks');
+  });
+
+  it('does not let an older loading win over a newer one', async () => {
+    const store = open();
+    await store.load();
+    const answers: ((rocks: Rock[]) => void)[] = [];
+    api.loadRocks = () => new Promise((resolve) => answers.push(resolve));
+    const [first, second] = [store.load(), store.load()];
+    answers[1]!([...remote, stored(2)]);
+    await second;
+    answers[0]!([...remote]);
+    await first;
+    expect(store.rocks).toHaveLength(3);
   });
 
   it('forgets a rock that nobody tried to save when its day is over', async () => {
     const store = open();
     await store.load();
-    store.keep(fresh(), true);
+    store.keep(draft({}, true));
     now = new Date(2027, 0, 3, 3, 59);
     await store.load();
-    expect(store.unsaved).not.toBeNull();
+    expect(store.waiting).not.toBeNull();
     now = new Date(2027, 0, 3, 4);
     await store.load();
-    expect(store.unsaved).toBeNull();
+    expect(store.waiting).toBeNull();
   });
 
   it('does not let a slow answer bring back what was changed since', async () => {
@@ -251,7 +347,7 @@ describe('the store', () => {
     api.loadRocks = () => new Promise((resolve) => (answer = resolve));
     const old = [...remote];
     const loading = store.load();
-    await store.save(fresh(), false);
+    await store.save(draft());
     answer(old);
     await loading;
     expect(store.rocks).toHaveLength(3);
@@ -263,7 +359,7 @@ describe('the store', () => {
     let answer: (rocks: Rock[]) => void = () => {};
     api.loadRocks = () => new Promise((resolve) => (answer = resolve));
     const loading = store.load();
-    store.keep(fresh(), true);
+    store.keep(draft({}, true));
     expect(await store.logOut()).toBe(true);
     answer(remote);
     expect(await loading).toBe(false);
@@ -273,9 +369,9 @@ describe('the store', () => {
   it('stays logged in, with the unsaved rock, when logging out fails', async () => {
     const store = open();
     await store.load();
-    store.keep(fresh(), true);
+    store.keep(draft({}, true));
     api.logOut = fail(new TypeError('network'));
     expect(await store.logOut()).toBe(false);
-    expect([store.phase, store.unsaved !== null]).toEqual(['in', true]);
+    expect([store.phase, store.waiting !== null]).toEqual(['in', true]);
   });
 });
