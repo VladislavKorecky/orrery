@@ -1,6 +1,6 @@
 # Sky
 
-The sky study in [`design/sky-study`](../design/sky-study) draws everything described here and holds the exact colours, sizes and formulas. It needs a browser with canvas filter support, such as Chrome or Firefox; without it, the dust rings look hard-edged. Serve the repository root with any static file server and open `/design/sky-study/?sheet=systems`. The other sheets are `close`, `growth`, `zoom` and `plasma`.
+The sky study in [`design/sky-study`](../design/sky-study) draws everything described here and holds the exact colours, sizes and formulas. It needs a browser with canvas filter support, such as Chrome or Firefox; without it, the dust rings look hard-edged. Serve the repository root with any static file server and open `/design/sky-study/?sheet=systems`. The other sheets are `close`, `growth`, `zoom` and `plasma`. The yellow sun in motion, at any number of rocks, tilt and zoom, is at `/design/sky-study/motion.html`.
 
 ![The five systems, each with 1,000 rocks](images/systems.jpg)
 
@@ -28,7 +28,7 @@ Rocks, suns, orbits and rings share one scale at every zoom level. Nothing is en
 
 ## Layout
 
-The layout is a deterministic function from a slot number to a system, an orbit and a place on it.
+The layout is a deterministic function from a slot number to a system, an orbit and a place on it. The [growth rule](#growth-rule) defines it exactly.
 
 - A rock takes the next free slot when it is added and keeps it permanently.
 - Slots follow the order of adding, not the date. Missed days therefore leave no holes, and back-dating does not move existing rocks.
@@ -44,6 +44,32 @@ The black hole has no rings. Instead, one continuous sheet of plasma lies in the
 ![The black hole at 1, 78, 250, 500, 750 and 1,000 rocks](images/plasma.jpg)
 
 ![The first rock, 30 rocks, and the first ring at 236 rocks](images/growth.jpg)
+
+## Growth rule
+
+These are the steps and numbers behind the layout. `makeOrbits`, `spreadPlaces`, `fillingOrder` and `angleAt` in the sky study's `engine.js` carry them out, and `systems.js` holds the values of each system. Distances are in world units, angles in radians. All chance comes from the study's `random(seed)`, a repeatable generator of numbers from 0 to 1, written *R* below; each *R* is the next number. Changing a formula, a seed or the order of the draws moves rocks that are already in the sky, so none of them may change once a system is in use.
+
+**Sizes.** The largest rock has a radius of 33.3, counting its bumps. Orbits keep at least 80.5 (two such rocks and 14 to spare) between them, and places on one orbit 85.4.
+
+**Orbits** are made from the inside out with one generator, seeded with `orbitSeed`.
+
+1. Each group has a number of orbits, a stretch, a direction, a gap before it and a lean out of the common plane.
+2. An orbit's eccentricity is the group's stretch plus (*R* − 0.5) × 0.07, and its direction the group's direction plus (*R* − 0.5) × 0.35. From the third group on, the factors are 0.04 and 0.2.
+3. The distance it must keep from the previous orbit is the group's gap for the first orbit of a group, and 80.5 + 62 *R*² for the others.
+4. Its semi-major axis starts at that of the previous orbit and grows in steps of 2 until the distance is kept in 72 evenly spaced directions from the sun. The very first orbit has the system's `first` as its semi-major axis.
+
+**Places** are made for each orbit on its own, with a generator seeded with 100 × `slotSeed` + the orbit's number, counted from 0. An orbit is measured in 720 steps of equal angle, starting from angle 0.
+
+1. The first draws set a density that varies around the orbit: two phases, two or three main clusters, and the middle and width of an arc that stays empty. In the first group nothing stays empty, and the width is not drawn.
+2. The number of places is the orbit's length divided by 118, rounded down, times 0.8 to 1.1, rounded down again.
+3. The places are spread evenly over the density, and each is shifted by up to 35% of a step. One that comes closer than 85.4 to the previous place moves on to that distance, and one that would land in the empty arc moves on to the first step behind it. Those that reach the end of the orbit, or come closer than 85.4 to the first place, are left out.
+4. Each place is lifted by (*R* − 0.5) × 10 out of the orbit's plane.
+
+**Slots** fill the orbits from the inside out. Within an orbit, the first rock takes the first place. Every following one takes the place farthest along the orbit from any rock already there, or the earlier place if two are equally far; differences below 0.000001 count as equal. A half-filled orbit is therefore balanced too. After 1,000 slots the system ends, in the middle of an orbit.
+
+**Motion.** A rock starts at its place at time 0, the beginning of 1970 in UTC, and moves against the clock as seen from above. After *t* seconds it has covered *t* / *T* of its orbit's length, where *T* is 60 seconds times the orbit's semi-major axis divided by that of the innermost orbit.
+
+For the yellow sun, the three inner groups are complete at 41, 236 and 776 rocks.
 
 ## View and motion
 

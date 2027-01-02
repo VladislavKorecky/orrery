@@ -5,7 +5,7 @@ const ring = (after, middle, width, alpha, soft, seed, ...colours) => ({ after, 
 
 const SYSTEMS = [
   {
-    name: 'Yellow sun', orbitSeed: 12, rockSeed: 58, first: 190,
+    name: 'Yellow sun', orbitSeed: 12, slotSeed: 290, first: 190,
     groups: [group(3, .08, .6, 0, .012), group(4, .2, 1.8, 190, -.012), group(6, .14, 2.5, 250, .012), group(8, .18, 1.5, 330, -.012)],
     sun: { radius: 62, surface: '#fff0d6', core: '#ffe9c4', halo: '#ffc27a', haze: '#ff9b4a' },
     light: { tint: '#ffffff', amount: 0, edge: ['#ffcf8a', '#ffe2b4'], distance: '#3a2a20', orbit: '#e8b878' },
@@ -15,7 +15,7 @@ const SYSTEMS = [
   },
   {
     // small and dim, so the orbits huddle close around it
-    name: 'Red dwarf', orbitSeed: 31, rockSeed: 71, first: 135,
+    name: 'Red dwarf', orbitSeed: 31, slotSeed: 71, first: 135,
     groups: [group(5, .05, 2.2, 0, .01), group(6, .08, .9, 200, -.01), group(5, .1, 3.6, 270, .012), group(8, .1, 2.8, 320, -.01)],
     sun: { radius: 40, surface: '#ffb08a', core: '#ff9468', halo: '#e2502e', haze: '#a82a1c' },
     light: { tint: '#c4563a', amount: .16, edge: ['#ff7a4e', '#ffb394'], distance: '#3a1a16', orbit: '#c8785c' },
@@ -25,7 +25,7 @@ const SYSTEMS = [
   },
   {
     // huge and fierce, so nothing orbits near it and the gaps are wide
-    name: 'Blue giant', orbitSeed: 44, rockSeed: 83, first: 470,
+    name: 'Blue giant', orbitSeed: 44, slotSeed: 87, first: 470,
     groups: [group(2, .06, 1.1, 0, .01), group(5, .12, 2.6, 330, -.012), group(5, .17, 3.4, 380, .012), group(8, .14, 2.6, 380, -.01)],
     sun: { radius: 128, surface: '#f2f8ff', core: '#e6f1ff', halo: '#8fbcf0', haze: '#4a7fd0' },
     light: { tint: '#a9c4e0', amount: .14, edge: ['#9cc4f2', '#e4f0ff'], distance: '#1c2838', orbit: '#8fb0d4' },
@@ -35,7 +35,7 @@ const SYSTEMS = [
   },
   {
     // the tiny core of a dead star, still inside the shell of gas it threw off
-    name: 'White dwarf', orbitSeed: 52, rockSeed: 97, first: 200,
+    name: 'White dwarf', orbitSeed: 52, slotSeed: 97, first: 200,
     groups: [group(4, .24, .4, 0, .012), group(5, .27, 1.2, 240, -.012), group(5, .22, 2, 300, .01), group(8, .2, 1.2, 330, -.01)],
     sun: { radius: 27, surface: '#ffffff', core: '#ffffff', halo: '#c8e6e4', haze: '#6fa8a8' },
     light: { tint: '#d4dcd8', amount: .12, edge: ['#cfe6e2', '#ffffff'], distance: '#202c2c', orbit: '#a4bcb6' },
@@ -46,7 +46,7 @@ const SYSTEMS = [
   },
   {
     // no star at all: it starts almost dark, and the plasma around it grows with every rock
-    name: 'Black hole', orbitSeed: 75, rockSeed: 127, first: 330,
+    name: 'Black hole', orbitSeed: 75, slotSeed: 128, first: 330,
     groups: [group(3, .1, 3, 0, .01), group(4, .22, 4.2, 280, -.012), group(6, .18, 5, 340, .012), group(8, .2, 4.2, 330, -.01)],
     sun: { kind: 'black hole', radius: 88, bend: 235, hot: '#ffdca8', halo: '#d8a06a', haze: '#8a482a' },
     light: { tint: '#8c8078', amount: .2, edge: ['#e8b078', '#ffe6c4'], distance: '#1c1816', orbit: '#b8a088' },
