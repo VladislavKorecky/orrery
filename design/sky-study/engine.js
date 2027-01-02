@@ -88,45 +88,85 @@ function sampleOutline(R) {
   return a => wobble(a) * (.72 + .3 * cos(a) ** 2 + .06 * cos(a));
 }
 
-// Places slots unevenly: clusters, thin stretches, and (outside the first group) an arc that stays empty.
-function makeSlots({ rockSeed }, orbits) {
-  const R = random(rockSeed), out = [], N = 720;
-  for (const orbit of orbits) {
-    const length = [0];
-    for (let i = 1; i <= N; i++) { const a = pointAt(orbit, (i - 1) / N * TAU), b = pointAt(orbit, i / N * TAU); length.push(length[i - 1] + hypot(b[0] - a[0], b[1] - a[1])); }
-    const place = u => {
-      const z = R(); let j = 0;
-      while (j < N - 1 && length[j + 1] < u) j++;
-      out.push({ orbit, angle: (j + (u - length[j]) / (length[j + 1] - length[j])) / N * TAU,
-        size: z < .42 ? 4 + R() * 3 : z < .82 ? 8.5 + R() * 5 : 16 + R() * 6, spin: R() * TAU, outline: sampleOutline(R), colour: floor(R() * 60) % 8, lift: (R() - .5) * 10 });
-    };
-    const p = R() * TAU, q = R() * TAU, k = 2 + floor(R() * 2), hole = R() * TAU, holeWidth = orbit.group ? .2 + R() * .45 : 0;
-    const density = t => angleBetween(t, hole) < holeWidth ? 0 : max(.12, .85 + .75 * sin(k * t + p) + .45 * sin((k + 3) * t + q));
-    const total = [0];
-    for (let i = 1; i <= N; i++) total.push(total[i - 1] + density(i / N * TAU) * (length[i] - length[i - 1]));
-    const count = floor(floor(length[N] / 118) * (.8 + R() * .3));
-    let j = 0, last = -ROOM, start = null;
-    for (let i = 0; i < count; i++) {
-      const c = (i + .5 + (R() - .5) * .7) / count * total[N];
-      while (total[j + 1] < c) j++;
-      let u = length[j] + (c - total[j]) / (total[j + 1] - total[j] || 1) * (length[j + 1] - length[j]);
-      u = max(u, last + SLOT_ROOM); last = u; start ??= u;
-      if (u < length[N] && length[N] - u + start > SLOT_ROOM) place(u);
-    }
+// Distance along an orbit: a table of N steps, and the angle at which a distance is reached.
+const STEPS = 720;
+function measure(orbit) {
+  const length = [0];
+  for (let i = 1; i <= STEPS; i++) { const a = pointAt(orbit, (i - 1) / STEPS * TAU), b = pointAt(orbit, i / STEPS * TAU); length.push(length[i - 1] + hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])); }
+  return length;
+}
+function angleAfter(length, u) {
+  let low = 0, high = STEPS;
+  while (high - low > 1) { const middle = (low + high) >> 1; if (length[middle] <= u) low = middle; else high = middle; }
+  return (low + (u - length[low]) / (length[high] - length[low])) / STEPS * TAU;
+}
+
+// Places slots unevenly along one orbit: clusters, thin stretches, and (outside the first group) an arc that stays empty.
+// Returns distances along the orbit, in the order they are passed.
+function spreadPlaces(R, orbit) {
+  const { length } = orbit, whole = length[STEPS], out = [];
+  const p = R() * TAU, q = R() * TAU, k = 2 + floor(R() * 2), hole = R() * TAU, holeWidth = orbit.group ? .2 + R() * .45 : 0;
+  const density = t => angleBetween(t, hole) < holeWidth ? 0 : max(.12, .85 + .75 * sin(k * t + p) + .45 * sin((k + 3) * t + q));
+  const total = [0];
+  for (let i = 1; i <= STEPS; i++) total.push(total[i - 1] + density(i / STEPS * TAU) * (length[i] - length[i - 1]));
+  const count = floor(floor(whole / 118) * (.8 + R() * .3));
+  let j = 0;
+  for (let i = 0; i < count; i++) {
+    const c = (i + .5 + (R() - .5) * .7) / count * total[STEPS];
+    while (total[j + 1] < c) j++;
+    const u = max(length[j] + (c - total[j]) / (total[j + 1] - total[j]) * (length[j + 1] - length[j]), i ? out.at(-1) + SLOT_ROOM : 0);
+    if (whole - u + (out[0] ?? u) < SLOT_ROOM) break;
+    out.push(u);
   }
   return out;
 }
 
+// The order in which the places of an orbit are taken: each rock goes where the orbit is emptiest,
+// so that a half-filled orbit is balanced too.
+function fillingOrder(places, whole) {
+  const order = [0], apart = (a, b) => min(abs(a - b), whole - abs(a - b));
+  while (order.length < places.length) {
+    let best = -1, widest = 0;
+    places.forEach((u, i) => { const room = min(...order.map(o => apart(u, places[o]))); if (room > widest) { widest = room; best = i; } });
+    order.push(best);
+  }
+  return order;
+}
+
+function makeSlots({ slotSeed }, orbits) {
+  const look = random(slotSeed);                 // only for the stand-in rocks, which are no part of the layout
+  return orbits.flatMap((orbit, i) => {
+    const R = random(slotSeed * 100 + i), places = spreadPlaces(R, orbit), lifts = places.map(() => (R() - .5) * 10);
+    return fillingOrder(places, orbit.length[STEPS]).map(n => {
+      const z = look();
+      return { orbit, start: places[n], lift: lifts[n], size: z < .42 ? 4 + look() * 3 : z < .82 ? 8.5 + look() * 5 : 16 + look() * 6, spin: look() * TAU, outline: sampleOutline(look), colour: floor(look() * 8) };
+    });
+  });
+}
+
+// Where a slot is at a time in seconds. Every rock on an orbit moves at the same constant speed, against the clock.
+const roundTime = (system, orbit) => 60 * orbit.a / system.orbits[0].a;
+function angleAt(system, { orbit, start }, time = 0) {
+  const whole = orbit.length[STEPS], turns = time / roundTime(system, orbit), u = start / whole - turns;
+  return angleAfter(orbit.length, (u - floor(u)) * whole);
+}
+
 function buildSystem(system) {
-  if (!system.orbits) { system.orbits = makeOrbits(system); system.slots = makeSlots(system, system.orbits).slice(0, SYSTEM_SIZE); }
+  if (!system.orbits) { system.orbits = makeOrbits(system); system.orbits.forEach(o => { o.length = measure(o); }); system.slots = makeSlots(system, system.orbits).slice(0, SYSTEM_SIZE); }
   return system;
 }
 
-// Pairs of rocks that would touch if every rock had the maximum size. Must be 0.
-function touchingPairs(system) {
-  const P = buildSystem(system).slots.map(s => pointAt(s.orbit, s.angle)); let n = 0;
-  for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) if (hypot(P[i][0] - P[j][0], P[i][1] - P[j][1]) < 2 * 22 * ROCK_SCALE) n++;
-  return n;
+// The smallest gap left between two rocks of the maximum size, wherever they are on their orbits. Must not be negative.
+function smallestGap(system) {
+  const { orbits, slots } = buildSystem(system), used = orbits.slice(0, usedOrbits(system, SYSTEM_SIZE)), around = used.map(o => Array.from({ length: 360 }, (_, i) => pointAt(o, i / 360 * TAU)));
+  let gap = Infinity;
+  const check = (a, b) => { gap = min(gap, hypot(a[0] - b[0], a[1] - b[1]) - 2 * MAX_ROCK); };
+  for (let i = 1; i < used.length; i++) for (const a of around[i - 1]) for (const b of around[i]) check(a, b);
+  for (const orbit of used) {
+    const mine = slots.filter(s => s.orbit === orbit).sort((a, b) => a.start - b.start);
+    for (let time = 0; time < roundTime(system, orbit); time += roundTime(system, orbit) / 90) { const P = mine.map(s => pointAt(orbit, angleAt(system, s, time))); P.forEach((p, i) => { if (P.length > 1) check(p, P[(i + 1) % P.length]); }); }
+  }
+  return gap;
 }
 
 // ---------- camera
@@ -285,15 +325,27 @@ function visibleRings(system, count) {
   });
 }
 
-// ---------- the whole picture: the first `count` rocks of a system
-function drawSystem(g, system, count, view) {
+// ---------- the whole picture: the first `count` rocks of a system at a time in seconds
+function drawSystem(g, system, count, view, time = 0) {
+  drawBackdrop(g, system, count, view);
+  drawBodies(g, system, count, view, time);
+}
+
+// Everything that stands still
+function drawBackdrop(g, system, count, view) {
   const v = { ...view, bend: system.sun.bend ?? 0 };
-  const { orbits, slots } = buildSystem(system), { light } = system, days = slots.slice(0, count);
-  const used = usedOrbits(system, count), extent = orbits[used - 1].a * 1.1, sun = project(v, 0, 0);
+  buildSystem(system);
   drawSpace(g, v, system);
   if (v.bend) bendBackground(g, v);
   if (system.plasma && count) drawPlasma(g, v, system.plasma, count / SYSTEM_SIZE);
   visibleRings(system, count).forEach(({ ring, inner, outer }) => drawRing(g, v, inner, outer, ring));
+}
+
+// The orbits, the rocks and the sun
+function drawBodies(g, system, count, view, time) {
+  const v = { ...view, bend: system.sun.bend ?? 0 };
+  const { orbits, slots } = buildSystem(system), { light } = system, days = slots.slice(0, count);
+  const used = usedOrbits(system, count), extent = orbits[used - 1].a * 1.1, sun = project(v, 0, 0);
   const drawOrbits = front => {
     g.strokeStyle = light.orbit;
     for (const o of orbits.slice(0, used)) for (let i = 0; i < 120; i++) {
@@ -305,7 +357,7 @@ function drawSystem(g, system, count, view) {
     g.globalAlpha = 1;
   };
   const rocks = days.map(s => {
-    const [X, Y, Z] = pointAt(s.orbit, s.angle), p = project(v, X, Y, Z + s.lift), l = hypot(p.x - sun.x, p.y - sun.y) || 1;
+    const [X, Y, Z] = pointAt(s.orbit, angleAt(system, s, time)), p = project(v, X, Y, Z + s.lift), l = hypot(p.x - sun.x, p.y - sun.y) || 1;
     return { ...s, ...p, r: s.size * p.scale * ROCK_SCALE, lightX: (sun.x - p.x) / l, lightY: (sun.y - p.y) / l, front: p.z / hypot(X, Y), far: clamp(.35 - p.z / extent / 1.75, 0, .62) };
   }).sort((a, b) => a.z - b.z);
   drawOrbits(false); rocks.filter(k => k.z < 0).forEach(k => drawRock(g, k, light));
@@ -314,15 +366,15 @@ function drawSystem(g, system, count, view) {
 }
 
 // A camera that shows every orbit and ring of the first `count` rocks. The sun sits at a focus, so it ends up off-centre.
-function fitCamera(system, count = SYSTEM_SIZE, margin = 24) {
+function fitCamera(system, count = SYSTEM_SIZE, margin = 24, tilt = .66) {
   const { orbits } = buildSystem(system), used = orbits.slice(0, usedOrbits(system, count));
   const paths = used.map(o => t => pointAt(o, t));
   for (const { ring, inner, outer } of visibleRings(system, count)) {
     const u = ring.middle + 2.3 * ring.width;
     paths.push(t => { const b = pointAt(outer, t); return pointAt(inner, t).map((z, k) => z + (b[k] - z) * u); });
   }
-  const flat = camera({ x: 0, y: 0, bend: system.sun.bend ?? 0 }), points = paths.flatMap(path => Array.from({ length: 180 }, (_, i) => project(flat, ...path(i / 180 * TAU))));
+  const flat = camera({ x: 0, y: 0, tilt, bend: system.sun.bend ?? 0 }), points = paths.flatMap(path => Array.from({ length: 180 }, (_, i) => project(flat, ...path(i / 180 * TAU))));
   const left = min(...points.map(p => p.x)), right = max(...points.map(p => p.x)), top = min(...points.map(p => p.y)), bottom = max(...points.map(p => p.y));
   const zoom = min((W - 2 * margin) / (right - left), (H - 2 * margin) / (bottom - top));
-  return camera({ zoom, x: W / 2 - (left + right) / 2 * zoom, y: H / 2 - (top + bottom) / 2 * zoom });
+  return camera({ tilt, zoom, x: W / 2 - (left + right) / 2 * zoom, y: H / 2 - (top + bottom) / 2 * zoom });
 }
