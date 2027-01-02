@@ -61,7 +61,7 @@
   const touchSize = $derived.by(() => Math.max(44, (places?.slot.radius ?? 0) * 2 + 24));
 </script>
 
-<Haze wide={1000} tall={380} strength={0.72} shown={!placed} />
+<Haze wide={1000} tall={440} strength={0.72} shown={!placed} />
 {#if places}
   <svg class={{ placed }} aria-hidden="true">
     <path

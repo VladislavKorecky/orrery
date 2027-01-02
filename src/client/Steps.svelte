@@ -1,10 +1,11 @@
 <script lang="ts">
-  import { flushSync } from 'svelte';
+  import { flushSync, untrack } from 'svelte';
   import { COLOURS, type NewRock, type Point } from '../shared/rock.ts';
   import Haze from './Haze.svelte';
   import { readyMade } from './rock/ready-made.ts';
   import { angleOf, angleOfColour, angleOfSize, BIGGEST, colourInFront, isSteady, onRing, ORDER, reachOf, sizeAt, slide, SMALLEST, startSlide, turnBetween, turnFor } from './rock/ring.ts'; // prettier-ignore
   import { cleanUp } from './rock/shape.ts';
+  import { rockRadius } from './sky/layout.ts';
   import { clamp } from './sky/maths.ts';
   import { soften } from './sky/mesh.ts';
   import type { Sky } from './sky/sky.ts';
@@ -40,31 +41,49 @@
 
   // ---------- the camera and the rock for every step
 
+  type Drawing = Pick<NewRock, 'outline' | 'line'>;
+  // svelte-ignore state_referenced_locally
+  let drawings: Drawing[] = $state.raw(
+    rock.line && JSON.stringify(rock.outline) !== JSON.stringify(original?.outline) ? [rock] : [],
+  );
+  /** Whether the place in the orbit is shown empty, for a new shape to be drawn into. */
+  const empty = $derived(step === 'shape' && !drawings.length && !original);
+
   let typing = $state(false);
   $effect(() => {
     if (step === 'shape' || step === 'colour') {
-      void sky.visit(slot, { down: MIDDLE.down, zoom: CLOSE }, 900);
-      sky.pose(MIDDLE, { radius: SHOWN });
+      // For a new shape the camera goes so close that the empty place itself is as large as the paper.
+      const size = untrack(() => rock.size);
+      const zoom = step === 'shape' && !original ? SHOWN / rockRadius(size) : CLOSE;
+      void sky.visit(slot, { down: MIDDLE.down, zoom }, 900);
     } else {
       const down = step === 'size' ? MIDDLE.down : typing ? 0.17 : 0.33;
       void sky.visit(slot, { down, zoom: TRUE_ZOOM }, 900);
       sky.pose({ across: 0.5, down });
     }
   });
+  $effect(() => {
+    // The ready-made rock leaves the picture below, as if the camera went past it.
+    if (empty) sky.pose({ across: 0.5, down: 1.4 }, { radius: SHOWN });
+    else if (step === 'shape' || step === 'colour') sky.pose(MIDDLE, { radius: SHOWN });
+  });
+
+  /** The empty place, as it is seen right now. */
+  // svelte-ignore state_referenced_locally
+  let place = $state.raw(sky.places()?.slot ?? null);
+  $effect(() => {
+    if (empty) return sky.follow(() => (place = sky.places()?.slot ?? place));
+  });
+  /** How much larger the outline is here than where the rock is placed, which also goes for its dots. */
+  const closer = $derived(SHOWN / (52 + 52 * rock.size));
 
   // ---------- drawing
 
-  type Drawing = Pick<NewRock, 'outline' | 'line'>;
-  // svelte-ignore state_referenced_locally
-  let drawings: Drawing[] = $state.raw(
-    rock.line && JSON.stringify(rock.outline) !== JSON.stringify(original?.outline) ? [rock] : [],
-  );
   let stroke: Point[] = $state.raw([]);
   let strokeFades = $state(false);
   $effect(() => {
-    sky.hide(
-      step === 'shape' && ((!drawings.length && !original) || (stroke.length > 0 && !strokeFades)),
-    );
+    // The rock makes way only for the line that is being drawn.
+    sky.hide(step === 'shape' && stroke.length > 0 && !strokeFades);
     return () => sky.hide(false);
   });
 
@@ -295,13 +314,13 @@
 >
   <svg aria-hidden="true">
     {#if step === 'shape'}
-      {#if !drawings.length && !original && !stroke.length}
+      {#if empty && place && !stroke.length}
         <path
-          class="dotted faint"
+          class="dotted place"
           d={outlinePath}
-          transform="translate({middle.x} {middle.y}) scale({SHOWN * unit})"
-          stroke-width={1.3 / (SHOWN * unit)}
-          stroke-dasharray="{1.3 / (SHOWN * unit)} {7 / (SHOWN * unit)}"
+          transform="translate({place.x} {place.y}) scale({place.radius})"
+          stroke-width={(1.1 * closer) / (SHOWN * unit)}
+          stroke-dasharray="{(1.2 * closer) / (SHOWN * unit)} {(5.6 * closer) / (SHOWN * unit)}"
         />
       {/if}
       <path
@@ -426,8 +445,10 @@
     stroke-linecap: round;
     stroke-linejoin: round;
   }
-  .faint {
-    opacity: 0.45;
+  /* The same as where the rock is placed, so that it simply grows from there */
+  .place {
+    fill: rgb(5 5 7 / 75%);
+    opacity: 0.85;
   }
   .fades {
     opacity: 0;
