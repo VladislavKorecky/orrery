@@ -64,6 +64,8 @@ const LONGEST_FLOAT = 1200;
 const OPENING_HOLD = 1200;
 const OPENING_GLIDE = 3600;
 const GLIDING = -1;
+/** The share of the screen, from the top, that the sky takes behind the login. */
+const LOGIN_SHARE = 0.76;
 const FRAME = 1000 / 60;
 
 /** The sky on a canvas: it keeps the camera, moves the rocks and draws them. */
@@ -346,14 +348,18 @@ export function createSky(canvas: HTMLCanvasElement) {
     /** Where a point of the innermost orbit is on screen, by its angle. */
     onFirstOrbit: (angle: number): Spot => project(view(), pointAt(layout.orbits[0]!, angle)),
 
-    /** Shows the whole system and stays there. */
+    /** Shows the sun and its first orbit behind the login, in the middle and with room for a word below. */
     rest() {
       cancelOpening();
       order++;
       home = null;
       endFlight();
       coast = null;
-      aim = () => whole();
+      aim = () => {
+        const { width, height } = size;
+        const upper = fit(orbits(), USUAL_TILT, { width, height: height * LOGIN_SHARE });
+        return { ...upper, x: width / 2 };
+      };
       changed = true;
     },
 

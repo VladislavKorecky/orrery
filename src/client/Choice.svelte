@@ -66,9 +66,6 @@
     text-align: center;
     pointer-events: auto;
   }
-  button:focus-visible {
-    outline-offset: -8px;
-  }
   .label {
     color: var(--quiet);
   }

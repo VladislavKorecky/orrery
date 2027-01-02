@@ -17,11 +17,16 @@
   const FIRST = 2.2;
   const APART = 0.35;
   const count = $derived([...password].length);
+  /** The lowest point of the orbit, below which the field stands. */
+  let orbitEnds = $state(0);
   $effect(() => {
     if (!sky) return;
     const seen = sky;
     const apart = Math.min(APART, TAU / (count + 1));
     return seen.follow(() => {
+      orbitEnds = Math.max(
+        ...Array.from({ length: 48 }, (_, i) => seen.onFirstOrbit((i / 48) * TAU).y),
+      );
       lights = Array.from({ length: count }, (_, i) => seen.onFirstOrbit(FIRST - i * apart));
     });
   });
@@ -45,67 +50,82 @@
     if (result === 'wrong') password = '';
   }
 
-  /** With a keyboard at hand, typing can start right away. A phone would only cover the sky with its own. */
-  function start(input: HTMLInputElement) {
-    if (matchMedia('(pointer: fine)').matches) input.focus();
+  let field: HTMLInputElement | undefined = $state();
+  /** Typing starts right away, without a click into the field first. */
+  function type({ key, ctrlKey, metaKey, altKey }: KeyboardEvent) {
+    if ([...key].length === 1 && !ctrlKey && !metaKey && !altKey) field?.focus();
   }
+
+  /** The bottom of what the keyboard of a phone leaves free, so that the field stays above it. */
+  let free = $state(innerHeight);
+  const measure = () => {
+    if (visualViewport) free = visualViewport.offsetTop + visualViewport.height;
+  };
+  $effect(() => {
+    visualViewport?.addEventListener('resize', measure);
+    visualViewport?.addEventListener('scroll', measure);
+    return () => {
+      visualViewport?.removeEventListener('resize', measure);
+      visualViewport?.removeEventListener('scroll', measure);
+    };
+  });
+  const top = $derived(Math.min(orbitEnds + Math.max(56, innerHeight * 0.09), free - 84));
 </script>
+
+<svelte:window onkeydown={type} />
 
 <Haze wide={1000} tall={760} strength={0.72} shown />
 {#each lights as { x, y }, i (i)}
   <i class={{ checking }} style:left="{x}px" style:top="{y}px"></i>
 {/each}
-<form onsubmit={submit}>
-  <label for="password">Password</label>
-  <p role="status">{trouble}</p>
+<form onsubmit={submit} style:top="{top}px">
   <input
-    id="password"
     type="password"
     name="password"
+    placeholder="Password"
+    aria-label="Password"
     autocomplete="current-password"
     enterkeyhint="go"
     bind:value={password}
+    bind:this={field}
     oninput={() => (trouble = '')}
-    {@attach start}
   />
+  <p role="status">{trouble}</p>
   <button class="unseen" tabindex="-1">Log in</button>
 </form>
 
 <style>
   form {
     position: fixed;
-    inset: 0;
+    right: 0;
+    left: 0;
     text-align: center;
   }
-  label {
-    position: absolute;
-    top: 69%;
-    left: 50%;
-    padding: 9px 24px;
+  input {
+    display: block;
+    box-sizing: border-box;
+    width: min(100%, 430px);
+    height: 48px;
+    margin: 0 auto;
+    padding: 0 24px;
+    border: 0;
+    background: none;
+    font: inherit;
     font-size: 26px;
-    line-height: 1;
-    color: var(--quiet);
-    transform: translateX(-50%);
-    cursor: pointer;
-  }
-  form:has(input:focus-visible) label {
     color: var(--words);
+    text-align: center;
+    caret-color: var(--warm);
+  }
+  input::placeholder {
+    color: var(--quiet);
+    opacity: 1;
+  }
+  input:focus::placeholder {
+    opacity: 0;
   }
   p {
-    position: absolute;
-    inset: calc(69% + 52px) 0 auto;
-    margin: 0;
+    margin: 4px 0 0;
     color: var(--quiet);
-  }
-  /* The field is never seen. It lies high, so that the phone does not push the sky away to show it. */
-  input {
-    position: absolute;
-    top: 30%;
-    left: 50%;
-    width: 1px;
-    font-size: 16px;
-    opacity: 0;
-    pointer-events: none;
   }
   i {
     position: fixed;

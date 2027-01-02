@@ -102,10 +102,6 @@
     go('sky');
   });
 
-  async function logOut() {
-    if (!(await store.logOut())) trouble = 'No connection, still logged in';
-  }
-
   // ---------- the sky and its controls
 
   function tap(rock?: SkyRock) {
@@ -368,14 +364,7 @@
     <button class="offline" onclick={enter}>The sky is out of reach. Try again</button>
   {:else if store.phase === 'in'}
     <Hint shown={hinting && scene === 'sky'} />
-    <Controls
-      shown={scene === 'controls'}
-      {main}
-      unsaved={store.hasUnsaved}
-      {trouble}
-      onmain={choose}
-      onlogout={logOut}
-    />
+    <Controls shown={scene === 'controls'} {main} onmain={choose} />
     <Day rock={openRock} {undoable} {trouble} onundo={undo} />
     {#if scene === 'place' && fresh && sky}
       <Place
