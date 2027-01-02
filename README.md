@@ -20,7 +20,18 @@ That is why the sky only ever grows. There is no streak, because a streak falls 
 
 ## Status
 
-Designed, not built. Orrery will be an installable web app for one person, self-hosted on a home NAS. The first release covers the first solar system, login, adding and drawing rocks, revisiting a day, and installing the app. Editing, back-dating, search and backups follow. Work is tracked in GitHub Issues.
+In development. Orrery will be an installable web app for one person, self-hosted on a home NAS. The first release covers the first solar system, login, adding and drawing rocks, revisiting a day, and installing the app. Editing, back-dating, search and backups follow. Work is tracked in GitHub Issues.
+
+## Quick start
+
+Needs Node 24 or newer.
+
+```sh
+npm install
+npm run dev     # the app at http://localhost:5173, reloading on changes
+npm run check   # formatting, linting, types and tests
+npm run build && npm start   # the built app at http://localhost:3000
+```
 
 ## Documentation
 

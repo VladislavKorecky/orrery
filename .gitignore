@@ -11,3 +11,9 @@ backups/
 *.db-*
 *.sqlite*
 *.dump
+
+# Build output
+dist/
+
+# Browser automation logs
+.playwright-mcp/
