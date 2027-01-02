@@ -10,7 +10,7 @@ The prototype in [`design/interface-prototype`](../design/interface-prototype) s
 
 - **At rest** the screen shows only the sky.
 - **A short tap** on the sky shows the controls, and another hides them. Dragging looks around and leaves the controls as they are.
-- **Tapping a rock** that is drawn large enough to hit opens its day instead. Zoomed out, where rocks are fine grains, every tap is for the controls.
+- **Tapping a rock** that is at least 12 px across on screen opens its day instead. It can be missed by a little: everything within 22 px of its middle counts, so the target is at least 44 px wide. Rocks move, so the place where the finger comes down decides. Zoomed out, where rocks are fine grains, every tap is for the controls.
 - **Tapping the sky** while a day is open closes it and returns to the sky.
 - While the [opening glide](sky.md#view-and-motion) runs, a tap only skips it.
 
@@ -24,6 +24,9 @@ An open day shows the rock in its place in the sky, with the date, the note and 
 |---|---|---|---|
 | Move | Drag | Drag | Arrow keys |
 | Zoom | Pinch | Scroll, or pinch on a trackpad | `+` and `-` |
+| Show or hide the controls | Tap | Click | Enter |
+| Open a day | Tap its rock | Click its rock | Space opens the rock closest to the middle |
+| Close or go back | Tap the sky | Click the sky | Escape |
 | Tilt | Two fingers up or down together | Drag with Shift or the right button, or scroll with Shift | Shift with up and down |
 
 Zooming and tilting happen around the place under the fingers or the pointer. After a quick drag the sky glides on for a moment.
@@ -105,4 +108,3 @@ On a phone 390 px wide, "New day" is 30 px, and the small words, dates, notes an
 
 - How do back-dating, searching and moving between systems look?
 - Is weight 200 readable on a dim phone in a dark room?
-- How large must a rock be on screen to count as hittable?

@@ -1,7 +1,6 @@
 <script lang="ts">
   import { listen } from './sky/gestures.ts';
   import { createSky, type Sky, type SkyRock } from './sky/sky.ts';
-  import type { Spot } from './sky/view.ts';
 
   type Props = {
     /** The rocks in the sky, or null while they are being loaded. */
@@ -15,7 +14,8 @@
     /** The element that takes the keyboard. */
     stage?: HTMLElement;
     ontouch?: () => void;
-    ontap?: (spot: Spot, rock: SkyRock | undefined) => void;
+    /** A tap, and the rock under it if that is large enough to hit. */
+    ontap?: (rock: SkyRock | undefined) => void;
   };
   let {
     rocks,
@@ -43,14 +43,17 @@
     }
     sky = made;
     let caught = false;
+    let hit: SkyRock | undefined;
     const deafen = listen(element, {
-      touch() {
+      touch(spot) {
         caught = made.stop();
+        // The rocks move on while the finger is down, so what counts is where it came down.
+        hit = made.rockAt(spot);
         ontouch?.();
       },
-      tap(spot) {
+      tap() {
         // A touch that stops the gliding sky does nothing else.
-        if (!caught && !made.skipOpening()) ontap?.(spot, made.rockAt(spot));
+        if (!caught && !made.skipOpening()) ontap?.(hit);
       },
       drag(x, y) {
         if (!locked) made.drag(x, y);
@@ -87,7 +90,9 @@
     const middle = { x: width / 2, y: height / 2 };
     const { key, shiftKey } = event;
     if (key === 'Enter') {
-      if (!sky.skipOpening()) ontap?.(middle, undefined);
+      if (!sky.skipOpening()) ontap?.(undefined);
+    } else if (key === ' ') {
+      if (!sky.skipOpening()) ontap?.(sky.rockAt(middle, Infinity));
     } else if (locked) return;
     else if (key === 'ArrowLeft') sky.drag(STEP, 0);
     else if (key === 'ArrowRight') sky.drag(-STEP, 0);

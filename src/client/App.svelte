@@ -91,10 +91,11 @@
 
   // ---------- the sky and its controls
 
-  function tap() {
+  function tap(rock?: SkyRock) {
     if (busy) return;
     now = new Date();
-    if (scene === 'sky') go('controls');
+    if (rock && (scene === 'sky' || scene === 'controls')) openDay(rock);
+    else if (scene === 'sky') go('controls');
     else if (scene === 'controls') go('sky');
     else if (scene === 'day') closeDay();
     else leavePlace();
@@ -252,7 +253,7 @@
     bind:stage
     guest={store.phase === 'login'}
     locked={scene === 'day' || scene === 'place'}
-    label="The sky. Arrow keys look around, plus and minus zoom, Enter shows the controls."
+    label="The sky. Arrow keys look around, plus and minus zoom, Enter shows the controls, Space opens the rock closest to the middle."
     ontouch={touch}
     ontap={tap}
   />

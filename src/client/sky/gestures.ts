@@ -1,14 +1,14 @@
 import type { Spot } from './view.ts';
 
 type Gestures = {
-  tap(spot: Spot): void;
+  tap(): void;
   drag(x: number, y: number): void;
   /** The end of a drag, with its speed in pixels per millisecond. */
   letGo(x: number, y: number): void;
   zoom(spot: Spot, by: number): void;
   tilt(spot: Spot, by: number): void;
   /** Any touch at all, before it is known what it becomes. */
-  touch(): void;
+  touch(spot: Spot): void;
 };
 
 /** A touch that moves farther than this, in pixels, is a drag and not a tap. */
@@ -44,9 +44,9 @@ export function listen(element: HTMLElement, gestures: Gestures): () => void {
 
   function down(event: PointerEvent) {
     if (event.button === 1 || fingers.size === 2) return;
-    gestures.touch();
     element.setPointerCapture(event.pointerId);
     const spot = spotOf(event);
+    gestures.touch(spot);
     fingers.set(event.pointerId, spot);
     if (fingers.size === 2) {
       touch = null;
@@ -115,14 +115,13 @@ export function listen(element: HTMLElement, gestures: Gestures): () => void {
     touch = null;
     if (event.type === 'pointercancel') return;
     if (!ended.dragging) {
-      if (event.button === 0 && event.timeStamp - ended.down < LONGEST_TAP)
-        gestures.tap(ended.start);
+      if (event.button === 0 && event.timeStamp - ended.down < LONGEST_TAP) gestures.tap();
     } else if (!tilting && event.timeStamp - ended.time < 60) gestures.letGo(ended.x, ended.y);
   }
 
   function wheel(event: WheelEvent) {
     event.preventDefault();
-    gestures.touch();
+    gestures.touch(spotOf(event));
     const lines = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : 1;
     // With Shift, some browsers report scrolling as sideways.
     const by = (event.deltaY || (event.shiftKey ? event.deltaX : 0)) * lines;
@@ -136,7 +135,7 @@ export function listen(element: HTMLElement, gestures: Gestures): () => void {
   let scale = 1;
   const pinchStart = (event: Event) => {
     event.preventDefault();
-    gestures.touch();
+    gestures.touch(spotOf(event as SafariPinch));
     scale = 1;
   };
   const pinchMove = (event: Event) => {
