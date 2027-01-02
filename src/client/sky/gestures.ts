@@ -125,11 +125,26 @@ export function listen(element: HTMLElement, gestures: Gestures): () => void {
     gestures.touch();
     const lines = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : 1;
     // With Shift, some browsers report scrolling as sideways.
-    const by = (event.deltaY || event.deltaX) * lines;
+    const by = (event.deltaY || (event.shiftKey ? event.deltaX : 0)) * lines;
     if (event.shiftKey) gestures.tilt(spotOf(event), by * 0.002);
     // A pinch on a trackpad arrives as scrolling with Ctrl, in smaller steps.
     else gestures.zoom(spotOf(event), Math.exp(-by * (event.ctrlKey ? 0.01 : 0.0022)));
   }
+
+  // Safari reports a pinch on a trackpad in its own way. On a phone the fingers are already followed.
+  type SafariPinch = MouseEvent & { scale: number };
+  let scale = 1;
+  const pinchStart = (event: Event) => {
+    event.preventDefault();
+    gestures.touch();
+    scale = 1;
+  };
+  const pinchMove = (event: Event) => {
+    event.preventDefault();
+    const pinch = event as SafariPinch;
+    if (!fingers.size) gestures.zoom(spotOf(pinch), pinch.scale / scale);
+    scale = pinch.scale;
+  };
 
   const stop = (event: Event) => event.preventDefault();
   element.addEventListener('pointerdown', down);
@@ -137,6 +152,8 @@ export function listen(element: HTMLElement, gestures: Gestures): () => void {
   element.addEventListener('pointerup', up);
   element.addEventListener('pointercancel', up);
   element.addEventListener('wheel', wheel, { passive: false });
+  element.addEventListener('gesturestart', pinchStart);
+  element.addEventListener('gesturechange', pinchMove);
   element.addEventListener('contextmenu', stop);
   return () => {
     element.removeEventListener('pointerdown', down);
@@ -144,6 +161,8 @@ export function listen(element: HTMLElement, gestures: Gestures): () => void {
     element.removeEventListener('pointerup', up);
     element.removeEventListener('pointercancel', up);
     element.removeEventListener('wheel', wheel);
+    element.removeEventListener('gesturestart', pinchStart);
+    element.removeEventListener('gesturechange', pinchMove);
     element.removeEventListener('contextmenu', stop);
   };
 }

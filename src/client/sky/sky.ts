@@ -57,6 +57,9 @@ export function createSky(canvas: HTMLCanvasElement) {
   let rocks: SkyRock[] = [];
   let numbers = new Float32Array();
   let aim: Aim = () => whole();
+  /** The view while the camera is moved by hand. */
+  let hand: View = { x: 0, y: 0, zoom: 1, tilt: USUAL_TILT };
+  const byHand: Aim = () => hand;
   let flight: Flight | null = null;
   let coast: { x: number; y: number } | null = null;
   /** Changes whenever the camera gets something else to do, so that a fade knows it is outdated. */
@@ -97,7 +100,8 @@ export function createSky(canvas: HTMLCanvasElement) {
     cancelOpening();
     order++;
     endFlight();
-    aim = () => now;
+    hand = now;
+    aim = byHand;
     return now;
   }
 
@@ -138,8 +142,7 @@ export function createSky(canvas: HTMLCanvasElement) {
   }
 
   function moveTo(next: View) {
-    const moved = kept(next, orbits(), size);
-    aim = () => moved;
+    hand = kept(next, orbits(), size, hand);
     changed = true;
   }
 
@@ -196,7 +199,7 @@ export function createSky(canvas: HTMLCanvasElement) {
     if (flight && performance.now() - flight.start >= flight.duration) endFlight();
     if (coast) {
       const step = Math.min(passed, 40);
-      const from = view();
+      const from = free();
       moveTo({ ...from, x: from.x + coast.x * step, y: from.y + coast.y * step });
       const slower = Math.exp(-step / 260);
       coast = { x: coast.x * slower, y: coast.y * slower };
@@ -222,7 +225,10 @@ export function createSky(canvas: HTMLCanvasElement) {
     const ratio = Math.min(devicePixelRatio, 2);
     canvas.width = Math.round(next.width * ratio);
     canvas.height = Math.round(next.height * ratio);
+    // What was in the middle stays there, as far as the system remains in sight.
+    const middle = { x: (next.width - size.width) / 2, y: (next.height - size.height) / 2 };
     size = next;
+    hand = kept({ ...hand, x: hand.x + middle.x, y: hand.y + middle.y }, orbits(), size);
     renderer?.resize(size, ratio);
     changed = true;
     draw();
@@ -287,9 +293,11 @@ export function createSky(canvas: HTMLCanvasElement) {
       return flyTo(() => whole(tilt), duration, point);
     },
 
-    /** Stops a sky that is gliding on. */
-    stop() {
+    /** Stops a sky that is gliding on. Returns whether it was. */
+    stop(): boolean {
+      const gliding = coast !== null;
       coast = null;
+      return gliding;
     },
 
     drag(x: number, y: number) {

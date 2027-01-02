@@ -25,10 +25,14 @@
       return;
     }
     sky = made;
+    let caught = false;
     const deafen = listen(stage, {
-      touch: made.stop,
+      touch() {
+        caught = made.stop();
+      },
       tap(spot) {
-        if (!made.skipOpening()) ontap?.(spot, made.rockAt(spot));
+        // A touch that stops the gliding sky does nothing else.
+        if (!caught && !made.skipOpening()) ontap?.(spot, made.rockAt(spot));
       },
       drag: made.drag,
       letGo: made.letGo,

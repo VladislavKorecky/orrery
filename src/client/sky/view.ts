@@ -115,8 +115,21 @@ export function fit(orbits: Orbit[], tilt: number, { width, height }: Size): Vie
   };
 }
 
-/** Moves a view back so far that the middle of the screen is not outside the outermost orbit. */
-export function kept(view: View, orbits: Orbit[], { width, height }: Size): View {
+/**
+ * Moves a view back so far that the middle of the screen is inside the outermost orbit. A view that
+ * starts out farther away may stay there, but not move on.
+ */
+export function kept(view: View, orbits: Orbit[], size: Size, before = view): View {
+  const limit = before === view ? 1 : Math.max(1, offCentre(before, orbits, size).away);
+  const { away, x, y } = offCentre(view, orbits, size);
+  if (away <= limit) return view;
+  const back = 1 - limit / away;
+  const [dx, dy] = turned({ x: x * back, y: y * back }, ROLL);
+  return { ...view, x: view.x + dx * view.zoom, y: view.y + dy * view.zoom };
+}
+
+/** How far the middle of the screen is from that of the system, where 1 is the outermost orbit. */
+function offCentre(view: View, orbits: Orbit[], { width, height }: Size) {
   // Along its own axes, the outermost orbit looks like an upright ellipse.
   const box = boxOf(orbits.slice(-1), view.tilt, ROLL);
   const [x, y] = turned(
@@ -124,12 +137,10 @@ export function kept(view: View, orbits: Orbit[], { width, height }: Size): View
     -ROLL,
   );
   const middle = { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
-  const away = Math.hypot(
-    (x - middle.x) / (box.right - middle.x),
-    (y - middle.y) / (box.bottom - middle.y),
-  );
-  if (away <= 1) return view;
-  const back = { x: (x - middle.x) * (1 - 1 / away), y: (y - middle.y) * (1 - 1 / away) };
-  const [dx, dy] = turned(back, ROLL);
-  return { ...view, x: view.x + dx * view.zoom, y: view.y + dy * view.zoom };
+  const [dx, dy] = [x - middle.x, y - middle.y];
+  return {
+    x: dx,
+    y: dy,
+    away: Math.hypot(dx / (box.right - middle.x), dy / (box.bottom - middle.y)),
+  };
 }

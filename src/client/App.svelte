@@ -37,6 +37,7 @@
   button {
     position: fixed;
     inset: auto 0 20%;
+    width: 100%;
     min-height: 44px;
     border: 0;
     background: none;

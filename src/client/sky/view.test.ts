@@ -66,6 +66,16 @@ describe('a view', () => {
     }
   });
 
+  it('does not jump when a view that is far outside is moved a little', () => {
+    const { orbits } = createLayout(YELLOW_SUN);
+    const size = { width: 390, height: 844 };
+    const far: View = { x: 3000, y: 2000, zoom: 0.2, tilt: 0.66 };
+    const inwards = { ...far, x: far.x - 1 };
+    expect(kept(inwards, orbits, size, far)).toEqual(inwards);
+    const outwards = kept({ ...far, x: far.x + 50 }, orbits, size, far);
+    expect(Math.hypot(outwards.x - far.x, outwards.y - far.y)).toBeLessThan(50);
+  });
+
   it('travels from one view to another', () => {
     const to: View = { x: 10, y: 900, zoom: 5, tilt: 1 };
     const point: Position = [300, 80, 2];
