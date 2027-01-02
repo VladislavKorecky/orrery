@@ -72,7 +72,10 @@
   /** Loads the rocks again, and the whole app if there is a new version of it and nothing is going on. */
   async function refresh() {
     await store.load();
-    if (pageIsOld() && scene === 'sky') location.reload();
+    if (scene !== 'sky') return;
+    // Where the browser stores nothing, unsaved rocks would not survive a new page.
+    if (pageIsOld() && !store.hasUnsaved) location.reload();
+    else greet();
   }
 
   /** Whether the rocks should be loaded again as soon as no rock is being placed. */
@@ -81,7 +84,6 @@
   function comeBack() {
     if (document.hidden || store.phase !== 'in') return;
     now = new Date();
-    if (scene === 'sky') greet();
     if (adding) outdated = true;
     else void refresh();
   }

@@ -41,7 +41,7 @@
 <style>
   nav {
     position: fixed;
-    left: max(calc(52 * var(--unit)), env(safe-area-inset-left));
+    left: var(--left);
     bottom: calc(20px + env(safe-area-inset-bottom));
     pointer-events: none;
   }

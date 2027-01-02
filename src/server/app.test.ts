@@ -52,13 +52,12 @@ describe('server', () => {
     expect(response.headers.get('cache-control')).toBeNull();
   });
 
-  it('names a version that changes only with the page', async () => {
+  it('names the version that the built page carries', async () => {
     const version = async () => (await request('/api/rocks')).headers.get('orrery-version');
-    const first = await version();
-    expect(first).toMatch(/^[0-9a-f]{16}$/);
-    expect(await version()).toBe(first);
-    await writeFile(join(pages, 'index.html'), '<title>Orrery</title><!-- new -->');
-    expect(await version()).not.toBe(first);
+    expect(await version()).toBeNull();
+    const page = '<meta name="orrery-version" content="12ab-34"><title>Orrery</title>';
+    await writeFile(join(pages, 'index.html'), page);
+    expect(await version()).toBe('12ab-34');
   });
 
   it('answers unknown API paths with an error instead of the page', async () => {

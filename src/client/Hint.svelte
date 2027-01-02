@@ -7,7 +7,7 @@
 <style>
   p {
     position: fixed;
-    left: calc(52 * var(--unit));
+    left: var(--left);
     bottom: calc(27px + env(safe-area-inset-bottom));
     margin: 0;
     line-height: 1.65;

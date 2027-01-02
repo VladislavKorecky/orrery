@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { serveStatic } from '@hono/node-server/serve-static';
@@ -8,7 +7,7 @@ import type { Access } from './access.ts';
 import { createAccessApi, requireLogin } from './access-api.ts';
 import type { Rocks } from './rocks.ts';
 import { createRocksApi } from './rocks-api.ts';
-import { VERSION_HEADER } from '../shared/version.ts';
+import { VERSION_NAME } from '../shared/version.ts';
 
 type Parts = {
   /** The folder with the built page. */
@@ -17,11 +16,11 @@ type Parts = {
   access: Access;
 };
 
-/** Names the built page by its content, which changes with every new version. */
+/** The version that the built page carries. */
 function versionOf(pages: string): string | null {
   try {
-    const page = readFileSync(join(pages, 'index.html'));
-    return createHash('sha256').update(page).digest('hex').slice(0, 16);
+    const page = readFileSync(join(pages, 'index.html'), 'utf8');
+    return page.match(new RegExp(`<meta name="${VERSION_NAME}" content="([\\w-]+)"`))?.[1] ?? null;
   } catch {
     return null; // In development, the page is served by Vite.
   }
@@ -50,7 +49,7 @@ export function createApp({ pages, rocks, access }: Parts) {
   app.route('/api/session', createAccessApi(access));
   const version = versionOf(pages);
   app.use('/api/*', async (c, next) => {
-    if (version) c.header(VERSION_HEADER, version);
+    if (version) c.header(VERSION_NAME, version);
     await next();
   });
   // Everything below is private.
