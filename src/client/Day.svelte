@@ -35,7 +35,7 @@
     {#if undoable}
       <button class="word" style:--turn={4} onclick={onundo}>Undo</button>
     {/if}
-    {#if trouble}<p>{trouble}</p>{/if}
+    <p class="word" role="status">{trouble}</p>
   {/if}
 </section>
 

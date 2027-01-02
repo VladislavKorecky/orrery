@@ -7,10 +7,11 @@
     main: 'New day' | 'Today' | null;
     /** Whether logging out would lose a rock that is only on this device. */
     unsaved: boolean;
+    trouble: string;
     onmain: () => void;
     onlogout: () => void;
   };
-  const { shown, main, unsaved, onmain, onlogout }: Props = $props();
+  const { shown, main, unsaved, trouble, onmain, onlogout }: Props = $props();
 
   let warned = $state(false);
   $effect(() => {
@@ -32,6 +33,7 @@
     {#if warned}
       <p role="alert">A rock is only on this device and would be lost.</p>
     {/if}
+    {#if trouble}<p role="alert">{trouble}</p>{/if}
     <button onclick={leave}>{warned ? 'Log out anyway' : 'Log out'}</button>
   </div>
 </nav>

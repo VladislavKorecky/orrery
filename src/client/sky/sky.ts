@@ -33,6 +33,10 @@ type Held = {
   at: Spot;
   /** Where it floats to: a place given as shares of the screen, its slot, or the finger that carries it. */
   goal: { across: number; down: number } | 'slot' | 'hand';
+  /** The slot it was offered. It stays the same even if the list of rocks changes meanwhile. */
+  slot: number;
+  /** When it arrives at the latest, in the time of the page, even if its slot moves away from it. */
+  latest: number;
   arrive: () => void;
 };
 /** Something the camera can look at. It may move, so it is asked for the view at every moment. */
@@ -50,6 +54,8 @@ type Flight = {
 const TAPPABLE = 6;
 /** How far from its middle a rock can be tapped at least; half of a comfortable 44 pixels. */
 const THUMB = 22;
+/** The longest time that a released rock takes, in milliseconds. */
+const LONGEST_FLOAT = 1200;
 const OPENING_HOLD = 1200;
 const OPENING_GLIDE = 3600;
 const GLIDING = -1;
@@ -190,12 +196,12 @@ export function createSky(canvas: HTMLCanvasElement) {
   }
 
   /** The slot that the next rock takes. */
-  const nextSlot = () => rocks.length;
+  const nextSlot = () => held?.slot ?? Math.min(rocks.length, SYSTEM_SIZE - 1);
 
   function showRocks() {
     const looks: HeldRock[] = held ? [...rocks, held.look] : rocks;
     numbers = new Float32Array(looks.length * PLACE_NUMBERS);
-    renderer?.setOrbits(layout.usedOrbits(looks.length));
+    renderer?.setOrbits(layout.usedOrbits(Math.min(looks.length, SYSTEM_SIZE)));
     renderer?.setRocks(looks);
     changed = true;
   }
@@ -215,7 +221,8 @@ export function createSky(canvas: HTMLCanvasElement) {
     const t = calm.matches ? 1 : 1 - Math.exp(-passed / 130);
     at.x += (to.x - at.x) * t;
     at.y += (to.y - at.y) * t;
-    if (Math.hypot(to.x - at.x, to.y - at.y) > 0.7) return;
+    const arrived = Math.hypot(to.x - at.x, to.y - at.y) < 0.7;
+    if (!arrived && performance.now() < held.latest) return;
     Object.assign(at, { x: to.x, y: to.y });
     held.arrive();
   }
@@ -374,7 +381,14 @@ export function createSky(canvas: HTMLCanvasElement) {
     /** Lets a rock float over the sky. It comes in from below, or out of its slot if it was there before. */
     hold(look: HeldRock, from: 'below' | 'slot' = 'below') {
       const at = { x: size.width / 2, y: size.height * 1.15 };
-      held = { look, at: held?.at ?? at, goal: { across: 0.5, down: 0.62 }, arrive() {} };
+      held = {
+        look,
+        at: held?.at ?? at,
+        goal: { across: 0.5, down: 0.62 },
+        slot: nextSlot(),
+        latest: Infinity,
+        arrive() {},
+      };
       if (from === 'slot') Object.assign(held.at, nextPlace());
       showRocks();
     },
@@ -401,6 +415,7 @@ export function createSky(canvas: HTMLCanvasElement) {
       return new Promise((arrive) => {
         if (!held) return arrive();
         held.goal = to === 'slot' ? 'slot' : { across: 0.5, down: 0.62 };
+        held.latest = performance.now() + LONGEST_FLOAT;
         held.arrive = arrive;
       });
     },

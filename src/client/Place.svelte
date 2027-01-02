@@ -28,6 +28,11 @@
   const CATCH = 56;
   let hand: { id: number; x: number; y: number; moved: boolean } | null = null;
 
+  // A rock that is on its way is out of the hand, even if the finger is still down.
+  $effect(() => {
+    if (placing) hand = null;
+  });
+
   function grab(event: PointerEvent & { currentTarget: HTMLElement }) {
     if (placing || hand || event.button) return;
     event.currentTarget.setPointerCapture(event.pointerId);
