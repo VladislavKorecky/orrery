@@ -62,14 +62,14 @@ These are the steps and numbers behind the layout. `makeOrbits`, `spreadPlaces`,
 
 1. The first draws set a density that varies around the orbit: two phases, two or three main clusters, and the middle and width of an arc that stays empty. In the first group nothing stays empty, and the width is not drawn.
 2. The number of places is the orbit's length divided by 118, rounded down, times 0.8 to 1.1, rounded down again.
-3. The places are spread evenly over the density, and each is shifted by up to 35% of a step. One that comes closer than 85.4 to the previous place moves on to that distance, and one that would land in the empty arc moves on to the first step behind it. Those that no longer fit before the first place are left out.
+3. The places are spread evenly over the density, and each is shifted by up to 35% of a step. One that comes closer than 85.4 to the previous place moves on to that distance, and one that would land in the empty arc moves on to the first step behind it. Those that reach the end of the orbit, or come closer than 85.4 to the first place, are left out.
 4. Each place is lifted by (*R* − 0.5) × 10 out of the orbit's plane.
 
 **Slots** fill the orbits from the inside out. Within an orbit, the first rock takes the first place. Every following one takes the place farthest along the orbit from any rock already there, or the earlier place if two are equally far; differences below 0.000001 count as equal. A half-filled orbit is therefore balanced too. After 1,000 slots the system ends, in the middle of an orbit.
 
 **Motion.** A rock starts at its place at time 0, the beginning of 1970 in UTC, and moves against the clock as seen from above. After *t* seconds it has covered *t* / *T* of its orbit's length, where *T* is 60 seconds times the orbit's semi-major axis divided by that of the innermost orbit.
 
-For the yellow sun, the three inner groups are complete at 41, 236 and 810 rocks.
+For the yellow sun, the three inner groups are complete at 41, 236 and 776 rocks.
 
 ## View and motion
 

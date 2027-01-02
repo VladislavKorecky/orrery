@@ -5,7 +5,7 @@ const ring = (after, middle, width, alpha, soft, seed, ...colours) => ({ after, 
 
 const SYSTEMS = [
   {
-    name: 'Yellow sun', orbitSeed: 12, slotSeed: 356, first: 190,
+    name: 'Yellow sun', orbitSeed: 12, slotSeed: 290, first: 190,
     groups: [group(3, .08, .6, 0, .012), group(4, .2, 1.8, 190, -.012), group(6, .14, 2.5, 250, .012), group(8, .18, 1.5, 330, -.012)],
     sun: { radius: 62, surface: '#fff0d6', core: '#ffe9c4', halo: '#ffc27a', haze: '#ff9b4a' },
     light: { tint: '#ffffff', amount: 0, edge: ['#ffcf8a', '#ffe2b4'], distance: '#3a2a20', orbit: '#e8b878' },
@@ -25,7 +25,7 @@ const SYSTEMS = [
   },
   {
     // huge and fierce, so nothing orbits near it and the gaps are wide
-    name: 'Blue giant', orbitSeed: 44, slotSeed: 83, first: 470,
+    name: 'Blue giant', orbitSeed: 44, slotSeed: 87, first: 470,
     groups: [group(2, .06, 1.1, 0, .01), group(5, .12, 2.6, 330, -.012), group(5, .17, 3.4, 380, .012), group(8, .14, 2.6, 380, -.01)],
     sun: { radius: 128, surface: '#f2f8ff', core: '#e6f1ff', halo: '#8fbcf0', haze: '#4a7fd0' },
     light: { tint: '#a9c4e0', amount: .14, edge: ['#9cc4f2', '#e4f0ff'], distance: '#1c2838', orbit: '#8fb0d4' },

@@ -117,7 +117,7 @@ function spreadPlaces(R, orbit) {
     while (total[j + 1] < c) j++;
     let u = max(length[j] + (c - total[j]) / (total[j + 1] - total[j]) * (length[j + 1] - length[j]), i ? out.at(-1) + SLOT_ROOM : 0);
     if (u < whole && density(angleAfter(length, u)) === 0) u = endOfHole(u);
-    if (whole - u + (out[0] ?? u) < SLOT_ROOM) break;
+    if (u >= whole || whole - u + (out[0] ?? u) < SLOT_ROOM) break;
     out.push(u);
   }
   return out;
