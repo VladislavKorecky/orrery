@@ -39,8 +39,10 @@ The database is `orrery.db` in the folder given by `DATA_FOLDER`, which is `data
 | `POST /api/rocks` | Adds a rock; repeating it returns the rock as it is now |
 | `PUT /api/rocks/:id` | Replaces the content of a rock at the given version |
 | `DELETE /api/rocks/:id?version=` | Undoes the newest rock |
+| `POST /api/session` | Logs in with the password |
+| `DELETE /api/session` | Logs out |
 
-A conflict is answered with status 409, its reason and, if there is one, the stored rock that is in the way.
+Everything but logging in and `GET /api/health` needs a session. A conflict is answered with status 409, its reason and, if there is one, the stored rock that is in the way.
 
 The rocks cannot be recreated if lost. Automatic backup and a tested restore follow after the first release; until then the data folder on the NAS is the only copy.
 
@@ -61,7 +63,13 @@ The app is reachable from the internet over HTTPS.
 
 ## Security
 
-Notes are personal. The app requires a login, and no rock or note is readable without it. The login is a single password, set as a secret in the Compose file. A session lasts one year and renews with every visit. Repeated failed attempts are limited. Unsaved work kept on a device is shown only after login, and logging out warns before discarding it. Notes, secrets and database files never enter this repository.
+Notes are personal. The app requires a login, and no rock or note is readable without it. The login is a single password of at least eight characters, given to the server as `PASSWORD` and set as a secret in the Compose file. A session lasts one year and renews with every visit. Changing the password ends all sessions.
+
+After ten failed attempts in a row, one more is possible every minute, and a right password has to wait as well. The limit is shared by all devices, because the addresses seen behind a proxy cannot be trusted. Someone guessing can therefore delay a new login, but not devices that are already logged in.
+
+The session is a cookie that scripts and other websites cannot use. The reverse proxy has to send `X-Forwarded-Proto`, so that the cookie is limited to HTTPS. The page may only load its own files.
+
+Unsaved work kept on a device is shown only after login, and logging out warns before discarding it. Notes, secrets and database files never enter this repository.
 
 ## Open questions
 

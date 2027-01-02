@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createAccess } from './access.ts';
 import { createApp } from './app.ts';
 import { openDatabase } from './database.ts';
 import { createRocks } from './rocks.ts';
@@ -14,8 +15,11 @@ describe('server', () => {
     await mkdir(join(pages, 'assets'));
     await writeFile(join(pages, 'assets', 'index-abc123.js'), '');
   });
-  const request = (path: string) =>
-    createApp({ pages, rocks: createRocks(openDatabase(':memory:')) }).request(path);
+  const request = (path: string) => {
+    const database = openDatabase(':memory:');
+    const access = createAccess(database, 'one push-up');
+    return createApp({ pages, rocks: createRocks(database), access }).request(path);
+  };
   afterAll(() => rm(pages, { recursive: true }));
 
   it('reports that it is running', async () => {
@@ -50,7 +54,13 @@ describe('server', () => {
 
   it('answers unknown API paths with an error instead of the page', async () => {
     const response = await request('/api/nothing');
-    expect(response.status).toBe(404);
-    expect(await response.json()).toEqual({ error: 'not found' });
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({ error: 'not logged in' });
+  });
+
+  it('lets the page load only its own files, and nobody frame it', async () => {
+    const policy = (await request('/')).headers.get('content-security-policy');
+    expect(policy).toContain("default-src 'self'");
+    expect(policy).toContain("frame-ancestors 'none'");
   });
 });

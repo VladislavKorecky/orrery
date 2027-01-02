@@ -1,9 +1,8 @@
-import { type Context, Hono } from 'hono';
+import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { InvalidRock, readContent, readNewRock } from '../shared/rock.ts';
+import { BadRequest, readBody } from './body.ts';
 import { Conflict, type Rocks } from './rocks.ts';
-
-class BadRequest extends Error {}
 
 /** The server interface for rocks. Errors are { error }, and conflicts add the stored rock if there is one. */
 export function createRocksApi(rocks: Rocks) {
@@ -35,12 +34,6 @@ export function createRocksApi(rocks: Rocks) {
     throw error;
   });
   return api;
-}
-
-async function readBody(c: Context): Promise<Record<string, unknown>> {
-  const body: unknown = await c.req.json().catch(() => null);
-  if (typeof body !== 'object' || body === null) throw new BadRequest('invalid JSON');
-  return body as Record<string, unknown>;
 }
 
 function readVersion(value: unknown): number {

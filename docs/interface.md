@@ -49,7 +49,7 @@ Once the current day has its rock, "New day" in the controls reads "Today". It o
 
 ## Login
 
-The login shows the sun, the stars, the nebula and the first orbit, without any rocks. Below them stands the word "Password"; tapping it opens the keyboard. Each typed character lights up as a small point on the orbit. There is no box, logo or name.
+The login shows the sun, the stars, the nebula and the first orbit, without any rocks. Below them stands the word "Password"; tapping it opens the keyboard. Each typed character lights up as a small point on the orbit. There is no box, logo or name. After a wrong password the lights go out, and a small line below the word says what happened. On a computer, typing can start right away.
 
 <img src="images/login.jpg" alt="The login screen with seven characters typed" width="300">
 

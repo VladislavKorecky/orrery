@@ -30,8 +30,10 @@ Needs Node 24 or newer.
 npm install
 npm run dev     # the app at http://localhost:5173, reloading on changes
 npm run check   # formatting, linting, types and tests
-npm run build && npm start   # the built app at http://localhost:3000
+npm run build && PASSWORD=evening-rock npm start   # the built app at http://localhost:3000
 ```
+
+In development the password is `evening-rock`, unless `PASSWORD` is set.
 
 ## Documentation
 

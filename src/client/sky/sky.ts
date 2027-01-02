@@ -1,5 +1,5 @@
 import type { Point } from '../../shared/rock.ts';
-import { createLayout, type Position, rockRadius, SYSTEM_SIZE } from './layout.ts';
+import { createLayout, pointAt, type Position, rockRadius, SYSTEM_SIZE } from './layout.ts';
 import { clamp, smooth } from './maths.ts';
 import { createRenderer, PLACE_NUMBERS, type Renderer } from './renderer.ts';
 import { YELLOW_SUN } from './systems.ts';
@@ -69,6 +69,7 @@ export function createSky(canvas: HTMLCanvasElement) {
   let frame = 0;
   let last = 0;
   let changed = true;
+  const followers = new Set<() => void>();
 
   /** Seconds since 1970. With reduced motion the rocks stand still, always in the same places. */
   const clock = () => (calm.matches ? 0 : Date.now() / 1000);
@@ -187,6 +188,7 @@ export function createSky(canvas: HTMLCanvasElement) {
       put(row, at, rockRadius(rock.size) * at.scale, position, sun);
     });
     renderer.draw(now, { ...sun, radius: YELLOW_SUN.sun.radius * sun.scale }, numbers);
+    for (const follow of followers) follow();
   }
 
   function tick(now: number) {
@@ -262,6 +264,25 @@ export function createSky(canvas: HTMLCanvasElement) {
       numbers = new Float32Array(rocks.length * PLACE_NUMBERS);
       renderer?.setOrbits(orbits());
       renderer?.setRocks(rocks);
+      changed = true;
+    },
+
+    /** Calls a function after every frame, so that things on top of the sky can move with it. */
+    follow(onDraw: () => void): () => void {
+      followers.add(onDraw);
+      changed = true;
+      return () => followers.delete(onDraw);
+    },
+
+    /** Where a point of the innermost orbit is on screen, by its angle. */
+    onFirstOrbit: (angle: number): Spot => project(view(), pointAt(layout.orbits[0]!, angle)),
+
+    /** Shows the whole system and stays there. */
+    rest() {
+      cancelOpening();
+      endFlight();
+      coast = null;
+      aim = () => whole();
       changed = true;
     },
 

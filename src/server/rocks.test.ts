@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { NewRock, Rock, RockContent } from '../shared/rock.ts';
-import { createApp } from './app.ts';
+import { createRocksApi } from './rocks-api.ts';
 import { openDatabase } from './database.ts';
 import { createRocks } from './rocks.ts';
 
@@ -33,15 +33,16 @@ const newRock = (n: number, change: Partial<NewRock> = {}): NewRock => ({
 
 describe('rocks', () => {
   let now: number;
-  let app: ReturnType<typeof createApp>;
+  let app: ReturnType<typeof createRocksApi>;
   beforeEach(() => {
     now = EVENING;
-    app = createApp({ pages: '.', rocks: createRocks(openDatabase(':memory:'), () => now) });
+    app = createRocksApi(createRocks(openDatabase(':memory:'), () => now));
   });
 
   const send = (method: string, path: string, body?: unknown) =>
-    app.request(`/api/rocks${path}`, {
+    app.request(path || '/', {
       method,
+      headers: { 'content-type': 'application/json' },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
   const add = (rock: NewRock) => send('POST', '', rock);
@@ -246,8 +247,10 @@ describe('rocks', () => {
   });
 
   it('refuse requests that are not JSON objects', async () => {
-    const response = await app.request('/api/rocks', { method: 'POST', body: 'rock' });
-    expect(response.status).toBe(400);
+    const headers = { 'content-type': 'application/json' };
+    expect((await app.request('/', { method: 'POST', headers, body: 'rock' })).status).toBe(400);
+    const undeclared = await app.request('/', { method: 'POST', body: JSON.stringify(newRock(2)) });
+    expect(undeclared.status).toBe(400);
   });
 
   it('keep the date of the device when the server is in another time zone', async () => {

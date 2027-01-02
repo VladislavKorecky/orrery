@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serve } from '@hono/node-server';
+import { createAccess, readPassword } from './access.ts';
 import { createApp } from './app.ts';
 import { openDatabase } from './database.ts';
 import { readPort } from './port.ts';
@@ -10,8 +11,11 @@ const pages = fileURLToPath(new URL('../../dist', import.meta.url));
 const data =
   process.env.DATA_FOLDER?.trim() || fileURLToPath(new URL('../../data', import.meta.url));
 const port = readPort(process.env.PORT);
-const rocks = createRocks(openDatabase(join(data, 'orrery.db')));
+const password = readPassword(process.env.PASSWORD);
+const database = openDatabase(join(data, 'orrery.db'));
+const rocks = createRocks(database);
+const access = createAccess(database, password);
 
-serve({ fetch: createApp({ pages, rocks }).fetch, port }, () =>
+serve({ fetch: createApp({ pages, rocks, access }).fetch, port }, () =>
   console.log(`Orrery runs on port ${port}`),
 );
