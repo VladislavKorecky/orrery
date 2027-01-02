@@ -51,7 +51,11 @@ The view can be zoomed, panned and tilted, from almost level with the orbits to 
 
 The app opens on the whole current system, holds it for a moment, then glides in to the newest rock. A tap skips the glide. Before the first rock, the sky shows the sun, the stars, the nebula and the faint line of the first orbit, with no glide.
 
-Rocks drift along their orbits so slowly that the movement shows only after watching for a few seconds. Inner orbits take minutes, outer ones much longer. Positions are calculated, not simulated: a rock's position depends only on its slot and the current time. There is no gravity or collision physics.
+Rocks move like a slow carousel: gently, but always visibly. The innermost orbit takes about a minute, and the outer ones take longer. Rocks on one orbit keep their distance and never catch up with each other. Positions are calculated, not simulated: a rock's position depends only on its slot and the current time. There is no gravity or collision physics.
+
+When a rock is [placed](interface.md#new-day), its dotted outline fades and it starts moving with its orbit. The camera then slowly pulls back until the whole system is in view.
+
+When the device asks for reduced motion, the rocks stand still, and fades replace the camera flights, including the opening glide.
 
 ## Style
 
@@ -75,6 +79,5 @@ An iPhone is the target, in Chrome and opened from the home screen, for frame ra
 
 ## Open questions
 
-- What are the exact speeds, and how do they change with distance? Rocks on one orbit must not catch up with each other, although real ones speed up near the sun.
-- How does a new rock enter the sky, and how does a ring appear?
-- How does the sky behave when the system asks for reduced motion?
+- How exactly does the speed fall with distance? To be tuned on the phone, so that the outer rocks still visibly move.
+- How does a ring appear? The first one is due at 236 rocks.
