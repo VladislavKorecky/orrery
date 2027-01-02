@@ -92,6 +92,45 @@ textarea,
   }
 }
 
+/* The words at the bottom that lead back and on, in one row */
+.bar {
+  position: fixed;
+  bottom: calc(32px + env(safe-area-inset-bottom));
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: min(100vw - var(--left) - var(--right), 430px);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.bar button {
+  min-width: 64px;
+  pointer-events: auto;
+}
+.bar button:last-child:not(:first-child) {
+  text-align: right;
+}
+.bar .large {
+  font-size: var(--large);
+  line-height: 1;
+}
+.bar .small {
+  color: var(--quiet);
+}
+
+/* A soft dark patch just behind a text that stands among rocks or before the sun */
+.ground::before {
+  position: absolute;
+  inset: -20px -34px;
+  z-index: -1;
+  border-radius: 40px;
+  background: rgb(var(--dark) / 45%);
+  filter: blur(24px);
+  content: '';
+  pointer-events: none;
+}
+
 /* Read aloud, but not shown */
 .unseen {
   position: absolute;

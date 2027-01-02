@@ -11,10 +11,10 @@ The prototype in [`design/interface-prototype`](../design/interface-prototype) s
 - **At rest** the screen shows only the sky.
 - **A short tap** on the sky shows the controls, and another hides them. Dragging looks around and leaves the controls as they are.
 - **Tapping a rock** that is at least 12 px across on screen opens its day instead. It can be missed by a little: everything within 22 px of its middle counts, so the target is at least 44 px wide. Rocks move, so the place where the finger comes down decides. Zoomed out, where rocks are fine grains, every tap is for the controls.
-- **Tapping the sky** while a day is open closes it and returns to the sky.
+- **While a day is open** or a rock is being added, tapping the sky does nothing. The word "Back" leads back, one step at a time.
 - While the [opening glide](sky.md#view-and-motion) runs, a tap only skips it.
 
-The controls are words in two rows at the bottom left: "New day" large, and below it "Find a day" and "Change system". Until those two exist, "Log out" stands in their place. If a rock is only on this device, logging out first says so and asks again. "New day" is the only way in to [adding a rock](product.md#adding-a-rock), whether it is placed as it comes or drawn by hand. There are no icons, buttons with outlines, or panels. Each word has a touch area at least 44 px high, whatever its size.
+The controls are words in two rows at the bottom left: "New day" large, and below it "Find a day" and "Change system". Until those two exist, "More..." stands in their place. It will lead to settings, logging out and everything else without a place of its own, and for now only says that nothing is there yet. "New day" is the only way in to [adding a rock](product.md#adding-a-rock), whether it is placed as it comes or drawn by hand. There are no icons, buttons with outlines, or panels. Each word has a touch area at least 44 px high, whatever its size.
 
 An open day shows the rock in its place in the sky, with the date, the note and "Edit" below it.
 
@@ -26,7 +26,7 @@ An open day shows the rock in its place in the sky, with the date, the note and 
 | Zoom | Pinch | Scroll, or pinch on a trackpad | `+` and `-` |
 | Show or hide the controls | Tap | Click | Enter |
 | Open a day | Tap its rock | Click its rock | Space opens the rock closest to the middle |
-| Close or go back | Tap the sky | Click the sky | Escape |
+| Go back | "Back" | "Back" | Escape |
 | Tilt | Two fingers up or down together | Drag with Shift or the right button, or scroll with Shift | Shift with up and down |
 
 Zooming and tilting happen around the place under the fingers or the pointer. After a quick drag the sky glides on for a moment.
@@ -39,28 +39,28 @@ The [new day study](../design/new-day-study) draws these screens over the yellow
 
 Controls here should look like a part of the sky, not like something laid on top of it. There are no sliders, palettes or text boxes, and nothing flashy.
 
-1. **Place.** The camera flies to the rock's spot in orbit, where a dotted outline of the rock waits. The ready-made rock lies below it, and carrying it up into the outline adds it. Tapping the outline does the same, and the rock glides there by itself. Let go anywhere else, the rock returns below. The only words are "Make it yours", which can be tapped to change the rock first, or "Change it" if the rock is the owner's already. There is no date. Tapping the sky leaves without adding anything.
-2. **Shape.** The ready-made outline is faintly there until the owner draws the same kind of dotted outline, and the [cleaned-up](product.md#drawing) rock fills it. Drawing again replaces the rock. The small word below "Done" reads "Back" until something is drawn, then "Undo", which goes back drawing by drawing until nothing is left.
+1. **Place.** The camera flies to the rock's spot in orbit, where a dotted outline of the rock waits. The ready-made rock lies below it, and carrying it up into the outline adds it. Tapping the outline does the same, and the rock glides there by itself. Let go anywhere else, the rock returns below. The only words are "Make it yours", which can be tapped to change the rock first, or "Change it" if the rock is the owner's already. There is no date. "Back" leaves without adding anything.
+2. **Shape.** The ready-made outline is faintly there until the owner draws the same kind of dotted outline, and the [cleaned-up](product.md#drawing) rock fills it. Drawing again replaces the rock. "Undo" appears once something is drawn, and goes back drawing by drawing until nothing is left.
 3. **Colour.** The eight colours are dots on a small tilted ring around the rock. Tapping a dot or spinning the ring picks one.
-4. **Size.** The ring stays exactly the same while the other dots fade. The chosen dot now slides along the front of the ring, left for smaller and right for bigger. The camera backs out until the rock has its true size beside its neighbours. The ring is always wider than the biggest rock.
-5. **Note.** The ring fades. "Leave a note" stands under the rock, where the note of an old day is shown. The keyboard opens only when it is tapped; the rock and the text then move up to make room for it.
+4. **Size.** The ring stays while the other dots fade. The chosen dot now slides almost all the way round it, clockwise from the smallest at the back to the biggest. A small opening at the back keeps the ends apart, and pulling past an end stays there. The camera backs out until the rock has its true size beside its neighbours. The ring is always wider than the biggest rock.
+5. **Note.** The ring fades. "Leave a note" stands under the rock, where the note of an old day is shown. On a phone the keyboard opens only when it is tapped; the rock and the text then move up to make room for it. On a computer, typing can start at once.
 6. **Place** again, now with the owner's rock and the outline in its shape. There is no word any more, since the rock already is the owner's and can be edited later.
 
 If the rock cannot be saved, it returns below its outline, and a small line says that it is kept on this device. "New day" then offers it again until it is saved, also after its day is over.
 
-Tapping the empty sky goes back one step, except while drawing, where the sky is the paper.
+"Back" on the left and "Next" on the right stand in one row below every step; in the last one it reads "Done".
 
 A rock that was changed is kept on the device from the first change on. If it is left without being placed, "New day" offers it again until the day is over. A ready-made rock that is left is gone.
 
-If the day has gained another rock in the meantime, placing the rock or opening the day shows both. They float side by side with their notes, "Already there" on the left and "From this device" on the right, under the question "Which one stays?" Tapping one keeps it; tapping the sky puts the decision off. A ready-made rock holds nothing that could be lost, so the other rock simply opens.
+If the day has gained another rock in the meantime, placing the rock or opening the day shows both. They float side by side with their notes, "Already there" on the left and "From this device" on the right, under the question "Which one stays?" Tapping one keeps it; "Back" puts the decision off. A ready-made rock holds nothing that could be lost, so the other rock simply opens.
 
 Once the current day has its rock, "New day" in the controls reads "Today". It opens that rock like any old day, with "Edit" and, [for as long as it is possible](product.md#adding-a-rock), "Undo" below it. An undone rock comes loose and waits below its outline again, with its drawing and note, to be changed, placed anew or left behind. Left behind, one with a drawing or a note is kept like any changed rock.
 
-On a computer, the left and right arrow keys choose the colour and the size. A shape cannot be drawn with the keyboard, but the step can be skipped.
+The arrow keys choose the colour and the size. A shape cannot be drawn with the keyboard, but the step can be skipped.
 
 ## Login
 
-The login shows the sun, the stars, the nebula and the first orbit, without any rocks. Below them stands the word "Password"; tapping it opens the keyboard. Each typed character lights up as a small point on the orbit. There is no box, logo or name. After a wrong password the lights go out, and a small line below the word says what happened. On a computer, typing can start right away.
+The login shows the sun, the stars, the nebula and the first orbit, without any rocks. The sun is in the middle. Below the orbit is the field for the password, without a box. It shows the word "Password" until it is tapped, and again if it is left empty. What is typed appears as dots, and each character also lights up as a small point on the orbit. There is no logo or name. After a wrong password the lights go out, and a small line below the word says what happened. On a computer, typing can start right away.
 
 <img src="images/login.jpg" alt="The login screen with seven characters typed" width="300">
 
@@ -83,9 +83,15 @@ Because nothing is visible at rest, two quiet lines explain the gestures: "Drag 
 The words sit on a haze that keeps them readable.
 
 - **Behind the controls** it spreads from the bottom left corner, low and wide. It reaches past the last word but stays clear of the system.
-- **Behind an open day** it rises from the whole bottom edge, high enough for a long note, and never dims the day's rock.
+- **Behind an open day** it spreads from the same corner, only as far as the text needs, and never dims the day's rock.
+
+While the camera is with a single rock, the sun burns down to an ember and the other rocks grow dark. Words stay readable wherever the sun happens to be, and the light returns on the way back. A note that is being written also has a soft dark patch right behind it.
 
 The haze arrives first and the words follow one after another. When the device asks for reduced motion, they appear in place.
+
+## Focus and selection
+
+Nothing gets a frame. Whoever uses the Tab key sees the current word glow, until the pointer is used again. Only notes and fields can be selected, in cream instead of the blue of the browser.
 
 ## Tints
 

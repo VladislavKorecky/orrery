@@ -7,6 +7,8 @@ import { ROCK_COLOURS, SHADOW, type System, toRgb } from './systems.ts';
 import { EYE, ROLL, type Size, type View } from './view.ts';
 
 export type Look = { outline: Point[]; colour: number };
+/** How much the sun and the rocks are dimmed, from 0 to 1, and two rows that stay bright, or -1. */
+export type Focus = { dim: number; rows: [number, number] };
 /** Numbers per rock: x, y, depth and radius, then the light's direction, how far in front, how far away. */
 export const PLACE_NUMBERS = 8;
 /** Places that fit into the texture; a full system and the rock that is being added. */
@@ -129,7 +131,12 @@ export function createRenderer(gl: WebGL2RenderingContext, system: System) {
     },
 
     /** Draws one frame. The numbers are PLACE_NUMBERS for every rock, in the order of setRocks. */
-    draw(view: View, sunAt: { x: number; y: number; radius: number }, numbers: Float32Array) {
+    draw(
+      view: View,
+      sunAt: { x: number; y: number; radius: number },
+      numbers: Float32Array,
+      { dim, rows }: Focus,
+    ) {
       const screen = [size.width, size.height];
       gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
       gl.clear(gl.DEPTH_BUFFER_BIT);
@@ -144,8 +151,8 @@ export function createRenderer(gl: WebGL2RenderingContext, system: System) {
       gl.enable(gl.DEPTH_TEST);
       if (rockCorners) {
         gl.bindTexture(gl.TEXTURE_2D, places);
-        const rows = numbers.length / PLACE_NUMBERS;
-        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 2, rows, gl.RGBA, gl.FLOAT, numbers);
+        const count = numbers.length / PLACE_NUMBERS;
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 2, count, gl.RGBA, gl.FLOAT, numbers);
         gl.bindVertexArray(rockShapes.array);
         rocks.use({
           screen,
@@ -154,6 +161,8 @@ export function createRenderer(gl: WebGL2RenderingContext, system: System) {
           shadow: toRgb(SHADOW),
           distant: toRgb(system.light.distance),
           edge: system.light.edge.flatMap(toRgb),
+          dim,
+          focus: rows,
         });
         gl.drawElements(gl.TRIANGLES, rockCorners, gl.UNSIGNED_INT, 0);
       }
@@ -168,6 +177,7 @@ export function createRenderer(gl: WebGL2RenderingContext, system: System) {
         core: toRgb(system.sun.core),
         halo: toRgb(system.sun.halo),
         haze: toRgb(system.sun.haze),
+        dim,
       };
       gl.depthMask(false);
       sun.use({ ...look, reach: 7, bodyOnly: 0 });
@@ -283,6 +293,7 @@ function program(gl: WebGL2RenderingContext, source: { vertex: string; fragment:
         else if (uniform.type === gl.FLOAT_VEC2) gl.uniform2fv(uniform.at, list);
         else if (uniform.type === gl.FLOAT_VEC3) gl.uniform3fv(uniform.at, list);
         else if (uniform.type === gl.FLOAT_VEC4) gl.uniform4fv(uniform.at, list);
+        else if (uniform.type === gl.INT_VEC2) gl.uniform2iv(uniform.at, list);
         else gl.uniform1iv(uniform.at, list);
       }
     },

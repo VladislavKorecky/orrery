@@ -79,16 +79,17 @@ export const ROCKS = {
   vertex: `${HEAD}${PLACE}
 layout(location = 0) in vec3 corner;
 layout(location = 1) in vec2 rock;
-uniform sampler2D places; uniform vec3 palette[8];
-out vec2 inside; out float rim; flat out vec4 light; flat out vec3 fill; flat out float radius;
+uniform sampler2D places; uniform vec3 palette[8]; uniform float dim; uniform ivec2 focus;
+out vec2 inside; out float rim; flat out vec4 light; flat out vec3 fill; flat out float radius, bright;
 void main() {
+  int row = int(rock.x); bright = row == focus.x || row == focus.y ? 1. : 1. - dim;
   vec4 at = texelFetch(places, ivec2(0, int(rock.x)), 0);
   light = texelFetch(places, ivec2(1, int(rock.x)), 0);
   inside = corner.xy; rim = corner.z; fill = palette[int(rock.y)]; radius = at.w;
   gl_Position = place(at.xy + corner.xy * at.w, at.z);
 }`,
   fragment: `${HEAD}
-in vec2 inside; in float rim; flat in vec4 light; flat in vec3 fill; flat in float radius;
+in vec2 inside; in float rim; flat in vec4 light; flat in vec3 fill; flat in float radius, bright;
 uniform vec3 shadow, distant, edge[2];
 out vec4 colour;
 void main() {
@@ -98,7 +99,7 @@ void main() {
   vec3 body = mix(mix(fill, distant, light.w * .5), mix(fill, shadow, .9), shade);
   float glint = clamp((towards + .1) / 1.1, 0., 1.);
   float lit = glint * .8 * clamp(.45 + front * .6, .15, 1.) * smoothstep(0., .4, rim) * smoothstep(3., 7., radius);
-  colour = vec4(mix(body, mix(edge[0], edge[1], glint), lit), 1.);
+  colour = vec4(mix(body, mix(edge[0], edge[1], glint), lit) * bright, 1.);
 }`,
 };
 
@@ -113,7 +114,7 @@ void main() {
 }`,
   fragment: `${HEAD}
 in vec2 at;
-uniform vec3 sun, surface, core, halo, haze; uniform bool bodyOnly;
+uniform vec3 sun, surface, core, halo, haze; uniform bool bodyOnly; uniform float dim;
 out vec4 colour;
 vec4 over(vec4 below, vec4 c) { c.rgb *= c.a; return c + below * (1. - c.a); }
 vec4 step4(float t, vec4 a, float ta, vec4 b, float tb) { return mix(a, b, clamp((t - ta) / (tb - ta), 0., 1.)); }
@@ -129,6 +130,9 @@ void main() {
   vec4 close = t < .5 ? step4(t, vec4(core, 1.), 0., vec4(halo, .733), .5) : step4(t, vec4(halo, .733), .5, vec4(haze, 0.), 1.);
   close.a *= .75;
   colour = over(colour, close);
+  // The body still hides what is behind it, and the glow lets more of it through.
+  // Blue goes first, so that it burns down to a warm ember.
+  colour *= vec4(1. - dim * vec3(.92, 1.04, 1.12), mix(1., 1. - dim, step(1., d)));
   // A little grain keeps the wide glow free of visible steps.
   colour.rgb += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 255. * step(.004, colour.a);
 }`,
