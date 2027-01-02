@@ -64,6 +64,10 @@ const LONGEST_FLOAT = 1200;
 const OPENING_HOLD = 1200;
 const OPENING_GLIDE = 3600;
 const GLIDING = -1;
+/** How much darker the sun and the other rocks are around a single rock, so that words stay readable. */
+const DIMMED = 0.72;
+/** The share of the screen, from the top, that the sky takes behind the login. */
+const LOGIN_SHARE = 0.76;
 const FRAME = 1000 / 60;
 
 /** The sky on a canvas: it keeps the camera, moves the rocks and draws them. */
@@ -91,6 +95,9 @@ export function createSky(canvas: HTMLCanvasElement) {
   let held: Held | null = null;
   /** Where the camera was before it went to a single rock, and the slot of that rock. */
   let home: { aim: Aim; slot: number } | null = null;
+  /** How far the light has gone down while the camera is with a single rock, and that rock's slot. */
+  let dim = 0;
+  let visited = -1;
   let frame = 0;
   let last = 0;
   let changed = true;
@@ -259,7 +266,10 @@ export function createSky(canvas: HTMLCanvasElement) {
       put(rocks.length, { ...there, ...held.at }, radius, position, sun);
       numbers[rocks.length * PLACE_NUMBERS + 2] = z;
     }
-    renderer.draw(now, { ...sun, radius: YELLOW_SUN.sun.radius * sun.scale }, numbers);
+    renderer.draw(now, { ...sun, radius: YELLOW_SUN.sun.radius * sun.scale }, numbers, {
+      dim,
+      rows: [rocks.findIndex(({ slot }) => slot === visited), held ? rocks.length : -1],
+    });
     for (const follow of followers) follow();
   }
 
@@ -279,7 +289,13 @@ export function createSky(canvas: HTMLCanvasElement) {
       coast = { x: coast.x * slower, y: coast.y * slower };
       if (Math.hypot(coast.x, coast.y) < 0.02) coast = null;
     }
-    if (calm.matches && !changed && !flight && !held) return;
+    const goal = home ? DIMMED : 0;
+    const dimming = Math.abs(goal - dim) > 0.002;
+    dim =
+      dimming && !calm.matches
+        ? dim + (goal - dim) * (1 - Math.exp(-Math.min(passed, 50) / 260))
+        : goal;
+    if (calm.matches && !changed && !flight && !held && !dimming) return;
     float(Math.min(passed, 50));
     changed = false;
     draw();
@@ -346,14 +362,18 @@ export function createSky(canvas: HTMLCanvasElement) {
     /** Where a point of the innermost orbit is on screen, by its angle. */
     onFirstOrbit: (angle: number): Spot => project(view(), pointAt(layout.orbits[0]!, angle)),
 
-    /** Shows the whole system and stays there. */
+    /** Shows the sun and its first orbit behind the login, in the middle and with room for a word below. */
     rest() {
       cancelOpening();
       order++;
       home = null;
       endFlight();
       coast = null;
-      aim = () => whole();
+      aim = () => {
+        const { width, height } = size;
+        const upper = fit(orbits(), USUAL_TILT, { width, height: height * LOGIN_SHARE });
+        return { ...upper, x: width / 2 };
+      };
       changed = true;
     },
 
@@ -389,6 +409,7 @@ export function createSky(canvas: HTMLCanvasElement) {
       // Worked out at every moment, so that it still fits when the phone is turned
       const zoom = () => ('size' in to ? closeZoom(to.size) : to.zoom * unit(size));
       home = { aim: home?.aim ?? ahead ?? aim, slot };
+      visited = slot;
       const there = following(slot, zoom, to.across ?? 0.5, to.down);
       return flyTo(there, duration, (time) => positionOf(slot, time));
     },

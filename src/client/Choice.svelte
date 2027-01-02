@@ -10,26 +10,32 @@
     today: string;
     busy: boolean;
     trouble: string;
+    onback: () => void;
     onchoose: (which: 'theirs' | 'mine') => void;
   };
-  const { theirs, mine, today, busy, trouble, onchoose }: Props = $props();
+  const { theirs, mine, today, busy, trouble, onback, onchoose }: Props = $props();
 </script>
 
-<Haze wide={900} tall={900} strength={1} shown even />
+<Haze wide={1000} tall={440} strength={0.72} shown />
 <section aria-label="Two rocks for one day">
-  <h1>
+  <h1 class="ground">
     {theirs.date === today ? 'Today' : inWords(theirs.date)} already has a rock. Which one stays?
   </h1>
   <div>
     {#each [['theirs', theirs, 'Already there'], ['mine', mine, 'From this device']] as const as [which, { note }, label] (which)}
       <button disabled={busy} onclick={() => onchoose(which)}>
-        <span class="label">{label}</span>
-        <span class="note">{note}</span>
+        <span class="text ground">
+          <span class="label">{label}</span>
+          <span class="note">{note}</span>
+        </span>
       </button>
     {/each}
   </div>
   <p role="status">{trouble}</p>
 </section>
+<nav class="bar" aria-label="Two rocks for one day">
+  <button class="small" disabled={busy} onclick={onback}>Back</button>
+</nav>
 
 <style>
   section {
@@ -46,7 +52,7 @@
     text-align: center;
   }
   p {
-    inset: auto 10% calc(24px + env(safe-area-inset-bottom));
+    inset: auto 10% calc(92px + env(safe-area-inset-bottom));
     color: var(--quiet);
   }
   div {
@@ -56,23 +62,24 @@
     gap: 24px;
     padding: 17dvh 20px 0;
   }
-  button {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
+  section button {
     min-width: 0;
-    max-height: 76dvh;
     padding: 33dvh 0 0;
     text-align: center;
     pointer-events: auto;
   }
-  button:focus-visible {
-    outline-offset: -8px;
+  .text {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
   }
   .label {
     color: var(--quiet);
   }
   .note {
+    /* Ends above the line about trouble and the word below it */
+    max-height: calc(50dvh - 190px - env(safe-area-inset-bottom));
     display: -webkit-box;
     overflow: hidden;
     font-family: 'Work Sans', sans-serif;

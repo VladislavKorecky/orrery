@@ -130,9 +130,6 @@
     opacity: 0;
     transition: opacity 0.8s;
     touch-action: none;
-    user-select: none;
-    -webkit-user-select: none;
-    -webkit-touch-callout: none;
   }
   canvas {
     display: block;
@@ -141,9 +138,6 @@
   }
   .ready {
     opacity: 1;
-  }
-  div:focus-visible {
-    outline-offset: -4px;
   }
   p {
     position: fixed;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { angleOf, angleOfColour, angleOfSize, colourInFront, FRONT, onRing, ORDER, sizeAt, turnFor } from './ring.ts'; // prettier-ignore
+import { angleOf, angleOfColour, angleOfSize, colourInFront, FRONT, onRing, ORDER, sizeAt, slide, startSlide, turnFor } from './ring.ts'; // prettier-ignore
 
 describe('the ring', () => {
   it('finds the angle of a place on it', () => {
@@ -19,14 +19,40 @@ describe('the ring', () => {
     }
   });
 
-  it('sets small sizes on the left and big ones on the right', () => {
-    expect(onRing(angleOfSize(0)).x).toBeLessThan(onRing(angleOfSize(1)).x);
+  it('grows clockwise from the back over the left, the front and the right', () => {
+    const [left, front, right] = [Math.PI, FRONT, 0].map(sizeAt) as [number, number, number];
+    expect(left).toBeLessThan(front);
+    expect(front).toBeCloseTo(0.5);
+    expect(front).toBeLessThan(right);
     for (const size of [0, 0.3, 1]) expect(sizeAt(angleOfSize(size))).toBeCloseTo(size);
   });
 
-  it('stays at the closer end behind the ring', () => {
-    expect(sizeAt(Math.PI * 1.1)).toBe(0);
-    expect(sizeAt(-Math.PI * 0.1)).toBe(1);
-    expect(sizeAt(-Math.PI * 0.45)).toBe(1);
+  it('uses almost the whole ring, and leaves a gap between the ends', () => {
+    const open = 2 * Math.PI - Math.abs(angleOfSize(1) - angleOfSize(0));
+    expect(open).toBeGreaterThan(0.3);
+    expect(open).toBeLessThan(0.6);
+  });
+
+  it('never loops from one end to the other', () => {
+    let angle = startSlide(onRing(angleOfSize(0.9)));
+    // On over the back, and down the left side
+    for (let turn = 0; turn < 1.8; turn += 0.05)
+      angle = slide(angle, onRing(angleOfSize(0.9) - turn));
+    expect(sizeAt(angle)).toBe(1);
+    angle = startSlide(onRing(angleOfSize(0.1)));
+    for (let turn = 0; turn < 1.8; turn += 0.05)
+      angle = slide(angle, onRing(angleOfSize(0.1) + turn));
+    expect(sizeAt(angle)).toBe(0);
+  });
+
+  it('does not jump about when the finger crosses the middle', () => {
+    const angle = startSlide(onRing(angleOfSize(0.5)));
+    for (const spot of [
+      { x: 3, y: 2 },
+      { x: -2, y: -3 },
+      { x: 20, y: -40 },
+    ])
+      // prettier-ignore
+      expect(slide(angle, spot)).toBe(angle);
   });
 });

@@ -102,28 +102,34 @@
     go('sky');
   });
 
-  async function logOut() {
-    if (!(await store.logOut())) trouble = 'No connection, still logged in';
-  }
-
   // ---------- the sky and its controls
 
   function tap(rock?: SkyRock) {
-    if (busy) return;
     now = new Date();
-    if (rock && (scene === 'sky' || scene === 'controls')) openDay(rock);
-    else if (scene === 'sky') go('controls');
-    else if (scene === 'controls') go('sky');
+    if (scene !== 'sky' && scene !== 'controls') return;
+    if (rock) openDay(rock);
+    else go(scene === 'sky' ? 'controls' : 'sky');
+  }
+
+  /** What "Back" does in every scene. */
+  function back() {
+    if (busy) return;
+    if (scene === 'controls') go('sky');
     else if (scene === 'day') closeDay();
     else if (scene === 'steps') move(-1);
     else if (scene === 'place' && through) startSteps('note');
-    else leavePlace();
+    else if (scene !== 'sky') leavePlace();
   }
+
+  // Back in the sky, the keys move it again, whatever was pressed last.
+  $effect(() => {
+    if (scene === 'sky' && store.phase === 'in')
+      void tick().then(() => stage?.focus({ preventScroll: true }));
+  });
 
   function press(event: KeyboardEvent) {
     if (event.key !== 'Escape' || scene === 'sky' || store.phase !== 'in') return;
-    tap();
-    stage?.focus();
+    back();
   }
 
   const todaysRock = $derived(rocks?.find((rock) => rock.date === today));
@@ -199,7 +205,7 @@
   let fresh: Unsaved | null = $state.raw(null);
   let slot = $state(0);
   let placed = $state(false);
-  /** Whether the steps were gone through just now, so that tapping the sky leads back to the last one. */
+  /** Whether the steps were gone through just now, so that "Back" leads to the last one. */
   let through = $state(false);
 
   const makeRock = (): NewRock => ({ ...readyMade(), id: newId(), ...dated() });
@@ -301,7 +307,6 @@
     if (scene !== 'place') return;
     fresh = null;
     go('sky');
-    stage?.focus({ preventScroll: true });
   }
 
   // ---------- two rocks for one day
@@ -368,15 +373,8 @@
     <button class="offline" onclick={enter}>The sky is out of reach. Try again</button>
   {:else if store.phase === 'in'}
     <Hint shown={hinting && scene === 'sky'} />
-    <Controls
-      shown={scene === 'controls'}
-      {main}
-      unsaved={store.hasUnsaved}
-      {trouble}
-      onmain={choose}
-      onlogout={logOut}
-    />
-    <Day rock={openRock} {undoable} {trouble} onundo={undo} />
+    <Controls shown={scene === 'controls'} {main} onmain={choose} />
+    <Day rock={openRock} {undoable} {trouble} onundo={undo} onback={back} />
     {#if scene === 'place' && fresh && sky}
       <Place
         {sky}
@@ -387,11 +385,20 @@
         {word}
         onplace={place}
         onword={() => startSteps('shape')}
+        onback={back}
       />
     {:else if scene === 'steps' && fresh && sky}
       <Steps {sky} rock={fresh.rock} {step} {slot} onchange={change} onmove={move} />
     {:else if scene === 'choice' && fresh && rival}
-      <Choice theirs={rival} mine={fresh.rock} {today} {busy} {trouble} onchoose={settleFor} />
+      <Choice
+        theirs={rival}
+        mine={fresh.rock}
+        {today}
+        {busy}
+        {trouble}
+        onback={back}
+        onchoose={settleFor}
+      />
     {/if}
   {/if}
 </main>

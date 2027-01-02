@@ -1,8 +1,9 @@
 <script lang="ts">
+  import { flushSync } from 'svelte';
   import { COLOURS, type NewRock, type Point } from '../shared/rock.ts';
   import Haze from './Haze.svelte';
   import { readyMade } from './rock/ready-made.ts';
-  import { angleOf, angleOfColour, angleOfSize, colourInFront, onRing, ORDER, sizeAt, turnBetween, turnFor } from './rock/ring.ts'; // prettier-ignore
+  import { angleOf, angleOfColour, angleOfSize, BIGGEST, colourInFront, isSteady, onRing, ORDER, reachOf, sizeAt, slide, SMALLEST, startSlide, turnBetween, turnFor } from './rock/ring.ts'; // prettier-ignore
   import { cleanUp } from './rock/shape.ts';
   import { clamp } from './sky/maths.ts';
   import { soften } from './sky/mesh.ts';
@@ -125,18 +126,46 @@
       return `${x.toFixed(1)} ${y.toFixed(1)}`;
     }).join('L');
 
+  let sizeFrame = 0;
+  let sizeGoal = 0;
+  /** Follows the finger closely, and glides where it would have to jump. */
+  function glideTo(size: number) {
+    sizeGoal = size;
+    if (sizeFrame) return;
+    const run = () => {
+      const rest = sizeGoal - rock.size;
+      const near = Math.abs(rest) < 0.05 || matchMedia('(prefers-reduced-motion: reduce)').matches;
+      onchange({ size: near ? sizeGoal : rock.size + rest * 0.22 });
+      sizeFrame = near ? 0 : requestAnimationFrame(run);
+    };
+    run();
+  }
+  $effect(() => () => {
+    cancelAnimationFrame(frame);
+    cancelAnimationFrame(sizeFrame);
+  });
+
+  /** The arrow keys work wherever the focus is, as there is nothing else for them to do. */
   function nudge(event: KeyboardEvent) {
+    if (step !== 'colour' && step !== 'size') return;
     const by = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[event.key];
     if (!by) return;
     event.preventDefault();
-    if (step === 'size') onchange({ size: clamp(rock.size + by * 0.04) });
+    if (step === 'size') glideTo(clamp((sizeFrame ? sizeGoal : rock.size) + by * 0.04));
     else bring(ORDER[(ORDER.indexOf(rock.colour) - by + COLOURS) % COLOURS]!);
   }
 
-  // ---------- one surface for drawing, spinning, sliding and going back
+  // ---------- one surface for drawing, spinning and sliding
 
-  let finger: { id: number; start: Spot; last: number; moved: boolean; sliding: boolean } | null =
-    null;
+  type Finger = {
+    id: number;
+    start: Spot;
+    /** The last angle on the ring, or null while the finger is too close to the middle to have one. */
+    angle: number | null;
+    moved: boolean;
+    sliding: boolean;
+  };
+  let finger: Finger | null = null;
   const from = (event: PointerEvent): Spot => ({
     x: (event.clientX - middle.x) / unit,
     y: (event.clientY - middle.y) / unit,
@@ -145,22 +174,16 @@
 
   function down(event: PointerEvent & { currentTarget: HTMLElement }) {
     if (finger || event.button) return;
-    if (typing) {
-      // The first tap only puts the keyboard away.
-      field?.blur();
-      typing = false;
-      return;
-    }
     event.currentTarget.setPointerCapture(event.pointerId);
     const start = from(event);
-    const angle = angleOf(start);
-    finger = { id: event.pointerId, start, last: angle, moved: false, sliding: false };
+    const angle = isSteady(start) ? startSlide(start) : null;
+    finger = { id: event.pointerId, start, angle, moved: false, sliding: false };
     if (step === 'shape') {
       strokeFades = false;
       stroke = [[event.clientX, event.clientY]];
-    } else if (step === 'size' && start.y > -90 && apart(start, onRing(angle)) < 60) {
+    } else if (step === 'size' && angle !== null && reachOf(start) < 1.6) {
       finger.sliding = true;
-      onchange({ size: sizeAt(angle) });
+      glideTo(sizeAt(angle));
     }
   }
 
@@ -181,15 +204,19 @@
     }
     if (!finger.moved && apart(at, finger.start) * unit < 9) return;
     finger.moved = true;
-    const angle = angleOf(at);
-    if (finger.sliding) onchange({ size: sizeAt(angle) });
-    else if (step === 'colour') {
-      cancelAnimationFrame(frame);
-      spinning = true;
-      turn += turnBetween(finger.last, angle);
-      finger.last = angle;
-      const colour = colourInFront(turn);
-      if (colour !== rock.colour) onchange({ colour });
+    if (finger.sliding) {
+      finger.angle = slide(finger.angle!, at);
+      glideTo(sizeAt(finger.angle));
+    } else if (step === 'colour') {
+      const angle = isSteady(at) ? angleOf(at) : null;
+      if (angle !== null && finger.angle !== null) {
+        cancelAnimationFrame(frame);
+        spinning = true;
+        turn += turnBetween(finger.angle, angle);
+        const colour = colourInFront(turn);
+        if (colour !== rock.colour) onchange({ colour });
+      }
+      finger.angle = angle;
     }
   }
 
@@ -203,13 +230,9 @@
       bring(rock.colour);
       return;
     }
-    if (moved || sliding || event.type === 'pointercancel') return;
-    if (step === 'colour') {
-      const closest = dots.reduce((a, b) => (apart(b, start) < apart(a, start) ? b : a));
-      if (apart(closest, start) * unit < 28) return bring(closest.colour);
-    }
-    // The rock itself is not the empty sky.
-    if (Math.hypot(start.x, start.y) > SHOWN || step === 'note') onmove(-1);
+    if (moved || sliding || event.type === 'pointercancel' || step !== 'colour') return;
+    const closest = dots.reduce((a, b) => (apart(b, start) < apart(a, start) ? b : a));
+    if (apart(closest, start) * unit < 28) bring(closest.colour);
   }
 
   // ---------- the note
@@ -228,22 +251,34 @@
       viewport.removeEventListener('scroll', measure);
     };
   });
-  let field: HTMLTextAreaElement | undefined = $state();
-
-  /** The field already stands in the upper part, so that the phone has no reason to push the page up. */
-  function write() {
-    typing = true;
-    field?.focus({ preventScroll: true });
+  const byTouch = matchMedia('(pointer: coarse)').matches;
+  /**
+   * On a phone, the rock and the note move up before the keyboard opens, so that it has no reason to push
+   * the page. With a real keyboard nothing is in the way, and typing can start at once.
+   */
+  const settle = (field: HTMLTextAreaElement) => {
+    if (!byTouch) field.focus({ preventScroll: true });
+  };
+  const rise = () => byTouch && flushSync(() => (typing = true));
+  let scrolled = false;
+  /** Moves the field up within the tap and gives it the focus there, because the finger is no longer over it. */
+  function tapNote(event: TouchEvent & { currentTarget: HTMLTextAreaElement }) {
+    if (typing || scrolled) return;
+    event.preventDefault();
+    rise();
+    event.currentTarget.focus({ preventScroll: true });
   }
+  const noteTop = $derived(typing ? free.top + 0.31 * height : 0.52 * height);
+  const noteRoom = $derived((typing ? free.top + free.height : height) - noteTop - 96);
 
   const ready = (button: HTMLElement) => button.focus({ preventScroll: true });
   const outlinePath = $derived(`M${soften(rock.outline).map((p) => p.join(' ')).join('L')}Z`); // prettier-ignore
   const strokePath = $derived(`M${stroke.map((p) => p.join(' ')).join('L')}`);
 </script>
 
-<svelte:window bind:innerWidth={width} bind:innerHeight={height} />
+<svelte:window bind:innerWidth={width} bind:innerHeight={height} onkeydown={nudge} />
 
-<Haze wide={1000} tall={step === 'note' ? 740 : 440} strength={0.72} shown even={step === 'note'} />
+<Haze wide={1000} tall={440} strength={0.72} shown />
 <div
   class={['surface', { drawing: step === 'shape' }]}
   role="presentation"
@@ -271,7 +306,12 @@
       />
     {:else if step !== 'note'}
       <g class="ring" transform="translate({middle.x} {middle.y}) scale({unit})">
-        <path d={ringPath(Math.PI, Math.PI * 2)} opacity="0.22" />
+        {#if step === 'size'}
+          <path d={ringPath(Math.PI, SMALLEST)} opacity="0.3" />
+          <path d={ringPath(BIGGEST, 0)} opacity="0.3" />
+        {:else}
+          <path d={ringPath(Math.PI, Math.PI * 2)} opacity="0.22" />
+        {/if}
         <path d={ringPath(0, Math.PI)} opacity="0.4" />
         {#each dots as { colour, x, y, near, front } (colour)}
           {#if step === 'colour' || colour !== rock.colour}
@@ -306,66 +346,63 @@
     style:top="{middle.y}px"
     style:width="{520 * unit}px"
     style:height="{420 * unit}px"
-    onkeydown={nudge}
   ></div>
 {/if}
 
 {#if step === 'note'}
-  <div class={['veil', { typing }]}></div>
-  <div
-    class="note"
-    style:top="{free.top + (typing ? 0.31 : 0.6) * height}px"
-    style:max-height="{typing ? free.height - 0.31 * height - 64 : 0.24 * height}px"
-  >
-    {#if !typing}
-      <button class={{ empty: !rock.note }} onclick={write} {@attach ready}>
-        {rock.note || 'Leave a note'}
-      </button>
-    {/if}
+  <div class="note ground" style:top="{noteTop}px">
+    <!-- The hidden copy of the text makes the field as tall as what is written in it. -->
+    <div class="copy" style:max-height="{noteRoom}px" aria-hidden="true">{rock.note}&nbsp;</div>
     <textarea
-      class={{ away: !typing }}
-      bind:this={field}
       value={rock.note}
       maxlength="10000"
+      placeholder="Leave a note"
       aria-label="Note"
-      tabindex={typing ? 0 : -1}
+      ontouchstart={() => (scrolled = false)}
+      ontouchmove={() => (scrolled = true)}
+      ontouchend={tapNote}
+      onfocus={rise}
       oninput={(event) => onchange({ note: event.currentTarget.value })}
       onblur={() => (typing = false)}
-      style:height="{Math.max(60, free.height - 0.31 * height - 64)}px"></textarea>
+      {@attach settle}></textarea>
   </div>
-  <!-- Pressing the word must not close the keyboard first, or the word would move away. -->
-  <button
-    class="large next right"
-    style:top="calc({free.top + free.height - 64}px - {typing
-      ? '0px'
-      : 'env(safe-area-inset-bottom)'})"
-    onpointerdown={(event) => event.preventDefault()}
-    onclick={() => onmove(1)}
-  >
-    Done
-  </button>
-{:else}
-  {#key step}
-    <div class="next">
-      <button class="large" onclick={() => onmove(1)} {@attach ready}>
-        {step === 'shape' ? 'Done' : 'Next'}
-      </button>
-      {#if step === 'shape'}
-        <button class="small" onclick={() => (drawings.length ? undoDrawing() : onmove(-1))}>
-          {drawings.length ? 'Undo' : 'Back'}
-        </button>
-      {/if}
-    </div>
-  {/key}
 {/if}
+
+<!-- Pressing a word must not close the keyboard first, or the word would move away. -->
+<nav
+  class="bar"
+  aria-label="Steps"
+  style:bottom={typing
+    ? `${height - free.top - free.height + 8}px`
+    : 'calc(32px + env(safe-area-inset-bottom))'}
+>
+  <button
+    class="small"
+    onpointerdown={(event) => event.preventDefault()}
+    onclick={() => onmove(-1)}
+  >
+    Back
+  </button>
+  {#if step === 'shape' && drawings.length}
+    <button class="small" onclick={undoDrawing}>Undo</button>
+  {/if}
+  {#key step}
+    <button
+      class="large"
+      onpointerdown={(event) => event.preventDefault()}
+      onclick={() => onmove(1)}
+      {@attach step === 'note' ? undefined : ready}
+    >
+      {step === 'note' ? 'Done' : 'Next'}
+    </button>
+  {/key}
+</nav>
 
 <style>
   .surface {
     position: fixed;
     inset: 0;
     touch-action: none;
-    user-select: none;
-    -webkit-user-select: none;
   }
   .drawing {
     cursor: crosshair;
@@ -410,84 +447,43 @@
     transform: translate(-50%, -50%);
     pointer-events: none;
   }
-  .next {
-    position: fixed;
-    bottom: calc(40px + env(safe-area-inset-bottom));
-    left: 50%;
-    display: grid;
-    justify-items: center;
-    transform: translateX(-50%);
-  }
-  .next button {
-    padding: 0 24px;
-    text-align: center;
-  }
-  .large {
-    font-size: var(--large);
-    line-height: 1;
-  }
-  .small {
-    color: var(--quiet);
-  }
-  .right {
-    right: var(--right);
-    bottom: auto;
-    left: auto;
-    transform: none;
-  }
-  /* While writing, the text stands high among the rocks and needs a ground of its own. */
-  .veil {
-    position: fixed;
-    inset: 24% 0 0;
-    background: linear-gradient(
-      rgb(var(--dark) / 0%),
-      rgb(20 17 13 / 80%) 12%,
-      rgb(30 25 19 / 92%) 40%
-    );
-    opacity: 0;
-    transition: opacity 0.4s;
-    pointer-events: none;
-  }
-  .typing {
-    opacity: 1;
-  }
   .note {
     position: fixed;
-    left: var(--left);
-    width: min(100vw - var(--left) - var(--right), 34em);
-    overflow: hidden auto;
+    left: 50%;
+    display: grid;
+    width: min(100vw - var(--left) - var(--right), 430px);
+    transform: translateX(-50%);
   }
-  .note button,
+  .copy,
   textarea {
-    width: 100%;
-    font:
-      200 var(--small) / 1.5 'Work Sans',
-      sans-serif;
-    color: var(--words);
-  }
-  .note button {
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-  }
-  .empty {
-    opacity: 0.6;
-  }
-  textarea {
-    display: block;
+    grid-area: 1 / 1;
     box-sizing: border-box;
+    width: 100%;
+    min-height: 3em;
     margin: 0;
     padding: 0;
     border: 0;
+    font:
+      200 var(--small) / 1.5 'Work Sans',
+      sans-serif;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .copy {
+    overflow: hidden;
+    visibility: hidden;
+  }
+  textarea {
+    height: 100%;
     background: none;
-    outline: none;
+    color: var(--words);
     caret-color: var(--warm);
     resize: none;
+    scrollbar-width: none;
   }
-  .away {
-    position: fixed;
-    top: 31%;
-    opacity: 0;
-    pointer-events: none;
+  textarea::placeholder {
+    color: var(--words);
+    opacity: 0.65;
   }
   @keyframes appear {
     from {

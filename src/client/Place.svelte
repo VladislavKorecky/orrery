@@ -16,8 +16,9 @@
     word: string | null;
     onplace: () => void;
     onword: () => void;
+    onback: () => void;
   };
-  const { sky, outline, placing, placed, trouble, word, onplace, onword }: Props = $props();
+  const { sky, outline, placing, placed, trouble, word, onplace, onword, onback }: Props = $props();
 
   let places = $state.raw<ReturnType<Sky['places']>>(null);
   $effect(() =>
@@ -97,8 +98,11 @@
   {/if}
 {/if}
 <p role="status">{trouble}</p>
-{#if word && !placing && !placed}
-  <button class="change" onclick={onword}>{word}</button>
+{#if !placing && !placed}
+  <nav class="bar" aria-label="Adding a rock">
+    <button class="small" onclick={onback}>Back</button>
+    {#if word}<button onclick={onword}>{word}</button>{/if}
+  </nav>
 {/if}
 
 <style>
@@ -125,23 +129,18 @@
     transform: translate(-50%, -50%);
     touch-action: none;
   }
+  :global([data-keys]) .spot:focus {
+    background: radial-gradient(rgb(255 207 138 / 28%), transparent 70%);
+  }
   .rock {
     cursor: grab;
   }
   .rock:active {
     cursor: grabbing;
   }
-  .change {
-    position: fixed;
-    bottom: calc(76px + env(safe-area-inset-bottom));
-    left: 50%;
-    padding: 0 24px;
-    color: var(--quiet);
-    transform: translateX(-50%);
-  }
   p {
     position: fixed;
-    inset: auto 10% calc(28px + env(safe-area-inset-bottom));
+    inset: auto 10% calc(92px + env(safe-area-inset-bottom));
     margin: 0;
     color: var(--quiet);
     text-align: center;

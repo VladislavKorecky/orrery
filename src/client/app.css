@@ -45,10 +45,32 @@ button {
   cursor: pointer;
 }
 
-:focus-visible {
-  outline: 1.5px solid var(--quiet);
-  outline-offset: 2px;
-  border-radius: 4px;
+/* Nothing gets a frame or a blue mark from a stray click. Only notes and fields can be selected. */
+:focus {
+  outline: none;
+}
+body {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+input,
+textarea,
+.note {
+  user-select: text;
+  -webkit-user-select: text;
+}
+::selection {
+  background: var(--words);
+  color: #080706;
+}
+
+/* Whoever moves through the words with Tab sees where they are by a glow, until they use the pointer again. */
+[data-keys] button:focus {
+  color: #fff6e0;
+  text-shadow:
+    0 0 6px rgb(255 207 138 / 90%),
+    0 0 18px rgb(255 207 138 / 70%);
 }
 
 /* Words that follow the haze, one after another */
@@ -68,6 +90,45 @@ button {
   .word {
     transform: none;
   }
+}
+
+/* The words at the bottom that lead back and on, in one row */
+.bar {
+  position: fixed;
+  bottom: calc(32px + env(safe-area-inset-bottom));
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: min(100vw - var(--left) - var(--right), 430px);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.bar button {
+  min-width: 64px;
+  pointer-events: auto;
+}
+.bar button:last-child:not(:first-child) {
+  text-align: right;
+}
+.bar .large {
+  font-size: var(--large);
+  line-height: 1;
+}
+.bar .small {
+  color: var(--quiet);
+}
+
+/* A soft dark patch just behind a text that stands among rocks or before the sun */
+.ground::before {
+  position: absolute;
+  inset: -20px -34px;
+  z-index: -1;
+  border-radius: 40px;
+  background: rgb(var(--dark) / 45%);
+  filter: blur(24px);
+  content: '';
+  pointer-events: none;
 }
 
 /* Read aloud, but not shown */

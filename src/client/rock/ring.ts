@@ -11,9 +11,12 @@ const LEAN = -0.42;
 export const FRONT = TAU / 4;
 /** The palette around the ring, arranged so that neighbours go together. */
 export const ORDER = [4, 0, 6, 1, 3, 7, 5, 2];
-/** The part of the front on which the size is set, from the smallest to the biggest. */
-const SMALL = Math.PI * 0.85;
-const BIG = Math.PI * 0.15;
+/** The size goes almost all the way round, from the back over the front to the back. This is half of what is left open. */
+const GAP = 0.22;
+export const SMALLEST = Math.PI * 1.5 - GAP;
+export const BIGGEST = -Math.PI / 2 + GAP;
+/** Closer to the middle than this share of the ring, a small movement would be a huge turn. */
+const DEAD = 0.4;
 
 /** A place on the ring, from its middle, and how far in front it is, from -1 to 1. */
 export function onRing(angle: number): Spot & { near: number } {
@@ -50,9 +53,22 @@ export const colourInFront = (turn: number) =>
     return away(colour) < away(best) ? colour : best;
   });
 
-export const angleOfSize = (size: number) => SMALL + (BIG - SMALL) * size;
-/** The size at an angle. The back of the ring counts as the end that is closer. */
-export function sizeAt(angle: number): number {
-  const fromFront = turnBetween(FRONT, angle);
-  return clamp((SMALL - FRONT - fromFront) / (SMALL - BIG));
+export const angleOfSize = (size: number) => SMALLEST + (BIGGEST - SMALLEST) * size;
+/** The size at an angle. Beyond the ends it stays the smallest or the biggest. */
+export const sizeAt = (angle: number) => clamp((SMALLEST - angle) / (SMALLEST - BIGGEST));
+
+/** How far a place is from the middle, where 1 is on the ring. */
+export function reachOf({ x, y }: Spot): number {
+  const across = x * Math.cos(LEAN) + y * Math.sin(LEAN);
+  const down = -x * Math.sin(LEAN) + y * Math.cos(LEAN);
+  return Math.hypot(across / WIDE, down / HIGH);
+}
+export const isSteady = (spot: Spot) => reachOf(spot) > DEAD;
+
+/** The angle at a place, counted so that the opening at the back is the end and not the middle. */
+export const startSlide = (spot: Spot) => FRONT + turnBetween(FRONT, angleOf(spot));
+/** Goes on from an angle to where the finger is now. Whoever pulls past an end stays there. */
+export function slide(angle: number, spot: Spot): number {
+  if (!isSteady(spot)) return angle;
+  return clamp(angle + turnBetween(angle, angleOf(spot)), BIGGEST - GAP, SMALLEST + GAP);
 }
