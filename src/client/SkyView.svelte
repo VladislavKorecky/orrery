@@ -7,11 +7,13 @@
     /** The rocks in the sky, or null while they are being loaded. */
     rocks: SkyRock[] | null;
     label: string;
+    /** Whether the sky only stands behind the login. */
+    guest?: boolean;
+    sky?: Sky;
     ontap?: (spot: Spot, rock: SkyRock | undefined) => void;
   };
-  const { rocks, label, ontap }: Props = $props();
+  let { rocks, label, guest = false, sky = $bindable(), ontap }: Props = $props();
 
-  let sky: Sky | undefined = $state.raw();
   let failed = $state(false);
   let opened = false;
 
@@ -48,8 +50,9 @@
   $effect(() => {
     if (!sky || !rocks) return;
     sky.setRocks(rocks);
-    if (!opened) sky.open();
-    opened = true;
+    if (guest) sky.rest();
+    else if (!opened) sky.open();
+    opened = !guest;
   });
 
   const STEP = 60;
@@ -79,7 +82,8 @@
   class={{ ready: rocks !== null }}
   role="application"
   aria-label={label}
-  tabindex="0"
+  inert={guest}
+  tabindex={guest ? -1 : 0}
   onkeydown={press}
   {@attach start}
 >
@@ -106,7 +110,6 @@
     opacity: 1;
   }
   div:focus-visible {
-    outline: 1.5px solid #c1b69c;
     outline-offset: -4px;
   }
   p {
