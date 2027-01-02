@@ -1,5 +1,8 @@
 import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono } from 'hono';
+import { secureHeaders } from 'hono/secure-headers';
+import type { Access } from './access.ts';
+import { createAccessApi, requireLogin } from './access-api.ts';
 import type { Rocks } from './rocks.ts';
 import { createRocksApi } from './rocks-api.ts';
 
@@ -7,12 +10,32 @@ type Parts = {
   /** The folder with the built page. */
   pages: string;
   rocks: Rocks;
+  access: Access;
 };
 
 /** The whole server: the API under /api, and the built page. */
-export function createApp({ pages, rocks }: Parts) {
+export function createApp({ pages, rocks, access }: Parts) {
   const app = new Hono();
+  app.use(
+    secureHeaders({
+      contentSecurityPolicy: {
+        defaultSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        imgSrc: ["'self'", 'data:'],
+        objectSrc: ["'none'"],
+        baseUri: ["'none'"],
+        formAction: ["'self'"],
+        frameAncestors: ["'none'"],
+      },
+      // The proxy in front decides about HTTPS for the whole domain.
+      strictTransportSecurity: false,
+      xFrameOptions: 'DENY',
+    }),
+  );
   app.get('/api/health', (c) => c.json({ status: 'ok' }));
+  app.route('/api/session', createAccessApi(access));
+  // Everything below is private.
+  app.use('/api/*', requireLogin(access));
   app.route('/api/rocks', createRocksApi(rocks));
   app.all('/api/*', (c) => c.json({ error: 'not found' }, 404));
   app.use(

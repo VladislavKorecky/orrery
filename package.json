@@ -7,6 +7,7 @@
     "node": ">=24"
   },
   "dependencies": {
+    "@fontsource/josefin-sans": "^6.0.2",
     "@hono/node-server": "^2.2.0",
     "earcut": "^3.3.0",
     "hono": "^5.0.8"
@@ -29,7 +30,7 @@
     "vitest": "^5.1.2"
   },
   "scripts": {
-    "dev": "concurrently -k -n page,server \"vite\" \"node --watch src/server/index.ts\"",
+    "dev": "concurrently -k -n page,server \"vite\" \"PASSWORD=${PASSWORD:-evening-rock} node --watch src/server/index.ts\"",
     "build": "vite build",
     "start": "node src/server/index.ts",
     "format": "prettier --write .",

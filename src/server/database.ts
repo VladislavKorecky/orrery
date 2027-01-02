@@ -17,6 +17,8 @@ const MIGRATIONS = [
      version INTEGER NOT NULL
    ) STRICT;
    CREATE TABLE undone (id TEXT PRIMARY KEY) STRICT;`,
+  `CREATE TABLE sessions (token TEXT PRIMARY KEY, expires INTEGER NOT NULL) STRICT;
+   CREATE TABLE password (salt TEXT NOT NULL, hash TEXT NOT NULL) STRICT;`,
 ];
 
 /** Opens the database, creating or updating it as needed. ":memory:" makes a temporary one. */
