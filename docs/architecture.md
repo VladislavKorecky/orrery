@@ -4,7 +4,7 @@
 
 - **Language:** TypeScript throughout.
 - **Interface:** Svelte.
-- **Sky:** WebGL. The phone prototype settles the exact rendering approach.
+- **Sky:** WebGL 2, without a graphics library (see [Sky](sky.md#performance)).
 - **Server:** a small Node server that also serves the built interface.
 - **Database:** SQLite, a single file in the data folder.
 
@@ -54,5 +54,4 @@ Notes are personal. The app requires a login, and no rock or note is readable wi
 
 ## Open questions
 
-- Which rendering approach does the sky use within WebGL?
 - Where do backups go, and how often?

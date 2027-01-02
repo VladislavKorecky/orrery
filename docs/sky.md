@@ -51,7 +51,7 @@ The view can be zoomed, panned and tilted, from almost level with the orbits to 
 
 The app opens on the whole current system, holds it for a moment, then glides in to the newest rock. A tap skips the glide. Before the first rock, the sky shows the sun, the stars, the nebula and the faint line of the first orbit, with no glide.
 
-Rocks move like a slow carousel: gently, but always visibly. The innermost orbit takes about a minute, and the outer ones take longer. Rocks on one orbit keep their distance and never catch up with each other. Positions are calculated, not simulated: a rock's position depends only on its slot and the current time. There is no gravity or collision physics.
+Rocks move like a slow carousel: gently, but always visibly. The innermost orbit takes one minute, and the time grows in proportion to the size of the orbit (its semi-major axis), so an orbit ten times as large takes ten minutes. Each rock moves along its ellipse at a constant speed, so rocks on one orbit keep their distance and never catch up with each other. Positions are calculated, not simulated: a rock's position depends only on its slot and the current time. There is no gravity or collision physics.
 
 When a rock is [placed](interface.md#new-day), its dotted outline fades and it starts moving with its orbit. The camera then slowly pulls back until the whole system is in view.
 
@@ -69,15 +69,22 @@ Fake 3D: the orbits are seen at an angle, near rocks are larger and in front, an
 
 ## Performance
 
-An iPhone is the target, in Chrome and opened from the home screen, for frame rate as well as heat and battery. Only one system is shown at a time, so the reference load is 1,000 rocks. Working assumptions, to be checked by the prototype:
+An iPhone is the target, in Chrome and opened from the home screen, for frame rate as well as heat and battery. Only one system is shown at a time, so the reference load is 1,000 rocks.
 
-- 1,000 moving rocks are feasible when drawn in batches on the GPU.
-- Unique hand-drawn shapes are the main rendering cost. Distant rocks can use a simplified form.
+The sky is drawn with WebGL 2:
+
+- The outlines of all rocks are split into triangles and kept in one buffer, so that every rock is drawn in a single call.
+- The script calculates the positions for each frame and passes them to the GPU in a small texture. The GPU does the projection and the shading.
+- The depth buffer sorts out which rock is in front.
+
+A throwaway prototype of this, with 1,000 unique shapes, the orbits, the sun and the nebula, ran on the owner's iPhone for three minutes at 780 × 1486 pixels, inside the Claude app. It held 59.8 frames per second from start to end with 0.1% late frames, and the script took 0.25 ms per frame. The phone did not get warm, and the battery level did not change within those minutes, which is too short to judge battery use. Opened directly in Chrome, it also held 60. Embedded in another site's page, iOS limited it to 30 until it was touched.
+
+For what the prototype did not cover:
+
 - The nebula is expensive to generate but can be prepared once as an image. Rings and plasma can be prepared as textures lying in the plane of the orbits, so that zooming and tilting only move them.
 - The plasma's growth and the black hole's bending of light are applied while drawing. They need their own test before that system is built.
 - Capping the frame rate and pausing while the app is hidden keep battery use acceptable.
 
 ## Open questions
 
-- How exactly does the speed fall with distance? To be tuned on the phone, so that the outer rocks still visibly move.
 - How does a ring appear? The first one is due at 236 rocks.
