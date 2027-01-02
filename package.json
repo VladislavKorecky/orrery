@@ -32,6 +32,6 @@
     "build": "vite build",
     "start": "node src/server/index.ts",
     "format": "prettier --write .",
-    "check": "concurrently -g -n format,lint,types,test \"prettier --check .\" \"eslint .\" \"svelte-check --tsconfig ./tsconfig.json --fail-on-warnings\" \"vitest run\""
+    "check": "concurrently -g -n format,lint,types,server-types,test \"prettier --check .\" \"eslint .\" \"svelte-check --tsconfig ./tsconfig.json --fail-on-warnings\" \"tsc -p tsconfig.server.json\" \"vitest run\""
   }
 }
