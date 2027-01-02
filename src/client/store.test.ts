@@ -382,6 +382,31 @@ describe('the store', () => {
       expect([store.rocks?.[0]?.note, store.hasUnsaved]).toEqual(['Changed', false]);
     });
 
+    it('leaves one new rock when the stored one is undone while choosing', async () => {
+      const store = open();
+      await store.load();
+      const last = store.rocks!.at(-1)!;
+      const kept = store.keep(changed(last));
+      remote.pop();
+      const result = await store.replace(last, kept);
+      expect(result).toMatchObject({ outcome: 'undone', kept: { rock: { note: 'Changed' } } });
+      if (result.outcome !== 'undone') return;
+      expect([result.kept.edits, result.kept.rock.id === last.id]).toEqual([undefined, false]);
+      expect(JSON.parse([...shelf.values()][0]!)).toHaveLength(1);
+      expect(await store.save(result.kept)).toMatchObject({ outcome: 'saved' });
+      expect(store.hasUnsaved).toBe(false);
+    });
+
+    it('knows of a changed copy that is left from adding the rock', async () => {
+      const store = open();
+      await store.load();
+      const [first] = store.rocks!;
+      store.keep({ rock: { ...first!, note: 'Copy' }, own: true, tried: true });
+      await store.load();
+      expect(store.copyOf(first!.id)?.rock.note).toBe('Copy');
+      expect(store.editOf(first!.id)).toBeNull();
+    });
+
     it('becomes a new rock of the same day when the stored one is gone', async () => {
       const store = open();
       await store.load();

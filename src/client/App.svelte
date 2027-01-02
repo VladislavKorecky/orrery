@@ -184,6 +184,13 @@
   /** Lifts the open rock out of its orbit, and leads through the steps with it. */
   async function edit() {
     if (!openRock || !sky || busy) return;
+    const copy = store.copyOf(openRock.id);
+    if (copy?.own) {
+      // Another version of this very rock still waits here, so the owner has to choose first.
+      fresh = copy;
+      sky.hold(copy.rock);
+      return meet(openRock);
+    }
     busy = true;
     const { id, date, outline, line, size, colour, note, undoUntil, version } = openRock;
     const rock = { id, date, outline, line, size, colour, note, undoUntil };

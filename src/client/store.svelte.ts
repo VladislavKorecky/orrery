@@ -180,6 +180,10 @@ export function createStore(
     },
     load,
 
+    /** A changed copy of a stored rock, left from adding it when the answer got lost. */
+    copyOf: (id: string) =>
+      unsaved.find((kept) => kept.edits === undefined && kept.rock.id === id) ?? null,
+
     /** The change to a stored rock that is still kept here, if there is one. */
     editOf: (id: string) =>
       unsaved.find((kept) => kept.edits !== undefined && kept.rock.id === id) ?? null,
@@ -233,12 +237,14 @@ export function createStore(
           await include(result.rock);
           return { outcome: 'saved', rock: result.rock };
         }
+        // Without the stored rock, a change to it becomes a new rock.
+        const left = !result.rock && kept.edits !== undefined ? detach(kept) : kept;
         if (result.rock) await include(result.rock);
         else await load();
         if (phase !== 'in') return { outcome: 'logged out' };
         return result.rock
-          ? { outcome: 'taken', rock: result.rock, kept }
-          : { outcome: 'undone', kept };
+          ? { outcome: 'taken', rock: result.rock, kept: left }
+          : { outcome: 'undone', kept: left };
       } catch (error) {
         return failed(error, kept);
       }
