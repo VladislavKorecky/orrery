@@ -18,6 +18,16 @@ The controls are words in two rows at the bottom left: "New day" large, and belo
 
 An open day shows the rock in its place in the sky, with the date, the note and "Edit" below it.
 
+## Looking around
+
+| | Touch | Mouse and trackpad | Keyboard |
+|---|---|---|---|
+| Move | Drag | Drag | Arrow keys |
+| Zoom | Pinch | Scroll, or pinch on a trackpad | `+` and `-` |
+| Tilt | Two fingers up or down together | Drag with Shift or the right button, or scroll with Shift | Shift with up and down |
+
+Zooming and tilting happen around the place under the fingers or the pointer. After a quick drag the sky glides on for a moment.
+
 ## New day
 
 The [new day study](../design/new-day-study) draws these screens over the yellow sun and holds the exact sizes and colours. Serve the repository root with any static file server and open `/design/new-day-study/`.
@@ -45,7 +55,7 @@ The login shows the sun, the stars, the nebula and the first orbit, without any 
 
 ## On a computer
 
-The sky fills the whole window. The words keep their phone size and their places. Dragging looks around and scrolling zooms. Everything can also be reached and used with the keyboard.
+The sky fills the whole window. The words keep their phone size and their places. Everything can also be reached and used with the keyboard.
 
 ## Icon
 

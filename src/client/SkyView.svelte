@@ -1,0 +1,113 @@
+<script lang="ts">
+  import { listen } from './sky/gestures.ts';
+  import { createSky, type Sky, type SkyRock } from './sky/sky.ts';
+  import type { Spot } from './sky/view.ts';
+
+  type Props = {
+    /** The rocks in the sky, or null while they are being loaded. */
+    rocks: SkyRock[] | null;
+    label: string;
+    ontap?: (spot: Spot, rock: SkyRock | undefined) => void;
+  };
+  const { rocks, label, ontap }: Props = $props();
+
+  let sky: Sky | undefined = $state.raw();
+  let failed = $state(false);
+  let opened = false;
+
+  function start(stage: HTMLElement) {
+    let made: Sky;
+    try {
+      made = createSky(stage.querySelector('canvas')!);
+    } catch (error) {
+      console.error(error);
+      failed = true;
+      return;
+    }
+    sky = made;
+    const deafen = listen(stage, {
+      touch() {},
+      tap(spot) {
+        if (!made.skipOpening()) ontap?.(spot, made.rockAt(spot));
+      },
+      drag: made.drag,
+      letGo: made.letGo,
+      zoom: made.zoom,
+      tilt: made.tilt,
+    });
+    return () => {
+      deafen();
+      made.destroy();
+    };
+  }
+
+  $effect(() => {
+    if (!sky || !rocks) return;
+    sky.setRocks(rocks);
+    if (!opened) sky.open();
+    opened = true;
+  });
+
+  const STEP = 60;
+  function press(event: KeyboardEvent & { currentTarget: HTMLElement }) {
+    if (!sky || event.ctrlKey || event.metaKey || event.altKey) return;
+    const { clientWidth: width, clientHeight: height } = event.currentTarget;
+    const middle = { x: width / 2, y: height / 2 };
+    const { key, shiftKey } = event;
+    if (key === 'ArrowLeft') sky.drag(STEP, 0);
+    else if (key === 'ArrowRight') sky.drag(-STEP, 0);
+    else if (key === 'ArrowUp' && shiftKey) sky.tilt(middle, 0.08);
+    else if (key === 'ArrowDown' && shiftKey) sky.tilt(middle, -0.08);
+    else if (key === 'ArrowUp') sky.drag(0, STEP);
+    else if (key === 'ArrowDown') sky.drag(0, -STEP);
+    else if (key === '+' || key === '=') sky.zoom(middle, 1.25);
+    else if (key === '-') sky.zoom(middle, 0.8);
+    else return;
+    event.preventDefault();
+  }
+</script>
+
+{#if failed}
+  <p>This browser cannot draw the sky.</p>
+{/if}
+<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+<div
+  class={{ ready: rocks !== null }}
+  role="application"
+  aria-label={label}
+  tabindex="0"
+  onkeydown={press}
+  {@attach start}
+>
+  <canvas></canvas>
+</div>
+
+<style>
+  div {
+    position: fixed;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.8s;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .ready {
+    opacity: 1;
+  }
+  div:focus-visible {
+    outline: 1.5px solid #c1b69c;
+    outline-offset: -4px;
+  }
+  p {
+    position: fixed;
+    inset: 40% 10% auto;
+    text-align: center;
+  }
+</style>
