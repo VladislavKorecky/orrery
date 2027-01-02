@@ -38,15 +38,17 @@ describe('the layout of the yellow sun', () => {
   });
 
   it('never lets two rocks on one orbit touch or catch up', () => {
+    let least = Infinity;
     for (const orbit of layout.orbits) {
       const slots = slotsOf(orbit);
       for (const time of [0, 7, 100, 1000, 1_800_000_000]) {
         const positions = slots.map((slot) => layout.positionOf(slot, time));
         for (let i = 0; i < positions.length; i++)
           for (let j = i + 1; j < positions.length; j++)
-            expect(apart(positions[i]!, positions[j]!)).toBeGreaterThan(2 * rockRadius(1));
+            least = Math.min(least, apart(positions[i]!, positions[j]!));
       }
     }
+    expect(least).toBeGreaterThan(2 * rockRadius(1));
   });
 
   it('turns the innermost orbit once a minute and a larger one in proportion to its size', () => {
