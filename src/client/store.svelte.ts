@@ -1,10 +1,10 @@
 import { dayOf } from '../shared/day.ts';
-import type { NewRock, Rock } from '../shared/rock.ts';
+import type { NewRock, Rock, RockContent } from '../shared/rock.ts';
 import * as server from './api.ts';
 import { LoggedOut, Refused } from './api.ts';
 import { createKeeper, type Keeper, type Unsaved } from './unsaved.ts';
 
-export type Api = Pick<typeof server, 'loadRocks' | 'addRock' | 'undoRock' | 'logOut'>;
+export type Api = Pick<typeof server, 'loadRocks' | 'addRock' | 'editRock' | 'undoRock' | 'logOut'>;
 
 /** What became of a rock that was to be saved. Unless it is saved, it is still kept on this device. */
 export type Saved =
@@ -20,6 +20,12 @@ export type Saved =
 /** An ID for a new rock. Unlike crypto.randomUUID, this also works without HTTPS, at home. */
 export const newId = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) => n.toString(16).padStart(2, '0')).join(''); // prettier-ignore
+
+const sameContent = (a: RockContent, b: RockContent) => {
+  const list = ({ date, outline, line, size, colour, note }: RockContent) =>
+    JSON.stringify([date, outline, line, size, colour, note]);
+  return list(a) === list(b);
+};
 
 /** The rocks as far as this device knows them, and everything that changes them on the server. */
 export function createStore(
@@ -53,7 +59,8 @@ export function createStore(
     // The answer to an earlier attempt may have got lost although the rock was saved.
     // eslint-disable-next-line svelte/prefer-svelte-reactivity -- only read, never changed
     const today = dayOf(new Date(now()));
-    const arrived = loaded.some(({ id }) => id === rock.id);
+    // If it was changed since then, the changes still have to be saved.
+    const arrived = loaded.some((other) => other.id === rock.id && sameContent(other, rock));
     // A rock that nobody tried to save belongs to its day.
     if (arrived || (!tried && rock.date !== today)) keep(null);
   }
@@ -77,7 +84,7 @@ export function createStore(
   async function include(rock: Rock) {
     changes++;
     const others = (rocks ?? []).filter(({ id }) => id !== rock.id);
-    const expected = rock.slot === others.length;
+    const expected = rock.slot <= others.length;
     rocks = [...others, rock].sort((a, b) => a.slot - b.slot);
     if (!expected) await load();
   }
@@ -95,14 +102,20 @@ export function createStore(
     load,
 
     /** Keeps a rock on this device that is not to be saved yet. */
-    keep: (rock: NewRock, own: boolean) => keep({ rock, own, tried: false }),
+    keep(rock: NewRock, own: boolean) {
+      const tried = unsaved?.rock.id === rock.id && unsaved.tried;
+      keep({ rock, own, tried });
+    },
     forget: () => keep(null),
 
     /** Saves a rock. Until the server has it, it is kept on this device. */
     async save(rock: NewRock, own: boolean): Promise<Saved> {
       keep({ rock, own, tried: true });
       try {
-        const result = await api.addRock(rock);
+        let result = await api.addRock(rock);
+        // An earlier attempt got through after all, and the rock was changed since.
+        if (!('conflict' in result) && !sameContent(result.rock, rock))
+          result = await api.editRock(result.rock, rock);
         if (!('conflict' in result)) {
           keep(null);
           await include(result.rock);
@@ -127,6 +140,33 @@ export function createStore(
         // Its date may be the reason, so the next attempt may choose it anew.
         keep({ rock, own, tried: false });
         return { outcome: 'refused' };
+      }
+    },
+
+    /** Puts the content of the unsaved rock into the stored one of the same day, which keeps its slot. */
+    async replace(stored: Rock): Promise<Saved> {
+      if (!unsaved) return { outcome: 'saved', rock: stored };
+      const content = { ...unsaved.rock, date: stored.date };
+      try {
+        const result = await api.editRock(stored, content);
+        if (!('conflict' in result)) {
+          keep(null);
+          await include(result.rock);
+          return { outcome: 'saved', rock: result.rock };
+        }
+        if (!result.rock) {
+          // It was undone in the meantime, so the day is free again.
+          await load();
+          return { outcome: 'undone' };
+        }
+        await include(result.rock);
+        return phase === 'in' ? { outcome: 'taken', rock: result.rock } : { outcome: 'logged out' };
+      } catch (error) {
+        if (error instanceof LoggedOut) {
+          leave();
+          return { outcome: 'logged out' };
+        }
+        return { outcome: error instanceof Refused ? 'refused' : 'offline' };
       }
     },
 

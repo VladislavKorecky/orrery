@@ -12,9 +12,12 @@
     /** Whether the rock has arrived for good. */
     placed: boolean;
     trouble: string;
+    /** The word that leads to changing the rock, if there is one. */
+    word: string | null;
     onplace: () => void;
+    onword: () => void;
   };
-  const { sky, outline, placing, placed, trouble, onplace }: Props = $props();
+  const { sky, outline, placing, placed, trouble, word, onplace, onword }: Props = $props();
 
   let places = $state.raw<ReturnType<Sky['places']>>(null);
   $effect(() =>
@@ -92,6 +95,9 @@
   {/if}
 {/if}
 <p role="status">{trouble}</p>
+{#if word && !placing && !placed}
+  <button class="change" onclick={onword}>{word}</button>
+{/if}
 
 <style>
   svg {
@@ -123,9 +129,17 @@
   .rock:active {
     cursor: grabbing;
   }
+  .change {
+    position: fixed;
+    bottom: calc(76px + env(safe-area-inset-bottom));
+    left: 50%;
+    padding: 0 24px;
+    color: var(--quiet);
+    transform: translateX(-50%);
+  }
   p {
     position: fixed;
-    inset: auto 10% calc(64px + env(safe-area-inset-bottom));
+    inset: auto 10% calc(28px + env(safe-area-inset-bottom));
     margin: 0;
     color: var(--quiet);
     text-align: center;

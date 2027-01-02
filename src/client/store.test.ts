@@ -51,6 +51,14 @@ describe('the store', () => {
         remote.push(added);
         return { rock: added };
       },
+      editRock: async ({ id, version }, content) => {
+        const now = remote.find((rock) => rock.id === id);
+        if (!now) return { conflict: 'undone' };
+        if (now.version !== version) return { conflict: 'outdated', rock: now };
+        const { date, outline, line, size, colour, note } = content;
+        Object.assign(now, { date, outline, line, size, colour, note, version: version + 1 });
+        return { rock: { ...now } };
+      },
       undoRock: async ({ id }) => {
         remote = remote.filter((rock) => rock.id !== id);
         return 'undone';
@@ -144,6 +152,54 @@ describe('the store', () => {
     expect(await store.save(rock, true)).toEqual({ outcome: 'taken', rock: other });
     expect(store.unsaved?.rock).toEqual(rock);
     expect(store.rocks).toContainEqual(other);
+  });
+
+  it('saves changes that were made after an attempt whose answer got lost', async () => {
+    const store = open();
+    await store.load();
+    const add = api.addRock;
+    api.addRock = async (rock) => {
+      await add(rock);
+      throw new TypeError('network');
+    };
+    const rock = fresh();
+    await store.save(rock, true);
+    store.keep({ ...rock, note: 'Later' }, true);
+    expect(store.unsaved?.tried).toBe(true);
+    await store.load();
+    expect(store.unsaved?.rock.note).toBe('Later');
+    // The server answers a repeated request with the rock as it is there.
+    api.addRock = async () => ({ rock: { ...remote.at(-1)! } });
+    expect(await store.save(store.unsaved!.rock, true)).toMatchObject({ outcome: 'saved' });
+    expect([remote.length, remote.at(-1)?.note]).toEqual([3, 'Later']);
+    expect([store.unsaved, store.rocks?.at(-1)?.note]).toEqual([null, 'Later']);
+  });
+
+  it('puts the chosen content into the stored rock, which keeps its slot and date', async () => {
+    const other = stored(0, { date: '2027-01-02', note: 'Theirs' });
+    remote = [other, stored(1)];
+    const store = open();
+    await store.load();
+    store.keep(fresh({ date: '2027-01-01', note: 'Mine' }), true);
+    expect(await store.replace(other)).toMatchObject({ outcome: 'saved' });
+    expect(store.rocks).toHaveLength(2);
+    expect(store.rocks?.[0]).toMatchObject({
+      id: other.id,
+      slot: 0,
+      date: '2027-01-02',
+      note: 'Mine',
+    });
+    expect(store.unsaved).toBeNull();
+  });
+
+  it('asks again when the stored rock changed while choosing', async () => {
+    const other = stored(0, { date: '2027-01-02' });
+    remote = [{ ...other, version: 2, note: 'Newer' }];
+    const store = open();
+    await store.load();
+    store.keep(fresh({ note: 'Mine' }), true);
+    expect(await store.replace(other)).toMatchObject({ outcome: 'taken', rock: { note: 'Newer' } });
+    expect(store.unsaved?.rock.note).toBe('Mine');
   });
 
   it('gives a rock that was undone elsewhere a new ID, but not another date', async () => {
