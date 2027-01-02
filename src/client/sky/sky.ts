@@ -458,8 +458,11 @@ export function createSky(canvas: HTMLCanvasElement) {
       moveTo(tilted(free(), spot, by));
     },
 
-    /** The rock at a place on screen, if there is one that is drawn large enough to hit. */
-    rockAt(spot: Spot): SkyRock | undefined {
+    /**
+     * The rock at a place on screen, if there is one that is drawn large enough to hit. A finger may miss
+     * it by a little; the reach is how far from the middle of a rock it still counts.
+     */
+    rockAt(spot: Spot, reach = THUMB): SkyRock | undefined {
       const time = clock();
       const now = view(time);
       let found: SkyRock | undefined;
@@ -469,7 +472,7 @@ export function createSky(canvas: HTMLCanvasElement) {
         const radius = rockRadius(rock.size) * at.scale;
         if (radius < TAPPABLE) continue;
         const beside = Math.hypot(at.x - spot.x, at.y - spot.y) - radius;
-        if (beside > Math.max(THUMB - radius, 6)) continue;
+        if (beside > Math.max(reach - radius, 6)) continue;
         // The front one of the rocks under the finger, or else the closest one
         const rank = beside <= 0 ? at.z : -1e6 - beside;
         if (rank > best) [found, best] = [rock, rank];
