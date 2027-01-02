@@ -101,7 +101,8 @@ export function createStore(
   async function include(rock: Rock) {
     changes++;
     const others = (rocks ?? []).filter(({ id }) => id !== rock.id);
-    const expected = rock.slot <= others.length;
+    const known = others.length < (rocks ?? []).length;
+    const expected = known || rock.slot === others.length;
     rocks = [...others, rock].sort((a, b) => a.slot - b.slot);
     if (!expected) await load();
   }
@@ -142,9 +143,14 @@ export function createStore(
       const kept = keep({ rock, own: fresh.own, tried: true });
       try {
         let result = await api.addRock(rock);
-        // An earlier attempt got through after all, and the rock was changed since.
-        if (!('conflict' in result) && !sameContent(result.rock, rock))
-          result = await api.editRock(result.rock, rock);
+        if (!('conflict' in result) && !sameContent(result.rock, rock)) {
+          // An earlier attempt got through after all, and the rock was changed since. If that happened
+          // on another device too, the owner has to choose.
+          result =
+            result.rock.version === 1
+              ? await api.editRock(result.rock, rock)
+              : { conflict: 'outdated', rock: result.rock };
+        }
         if (!('conflict' in result)) {
           forget(rock.id);
           await include(result.rock);

@@ -118,15 +118,30 @@
   }
 
   const todaysRock = $derived(rocks?.find((rock) => rock.date === today));
+  /**
+   * The stored rock of the day for which a rock of the owner's waits here. That one may be a changed copy
+   * of it, if the answer to an earlier attempt got lost.
+   */
+  const inTheWay = $derived.by(() => {
+    const { waiting } = store;
+    if (!waiting?.own) return undefined;
+    return rocks?.find(({ id, date }) => id === waiting.rock.id || date === waiting.rock.date);
+  });
   const main = $derived.by(() => {
-    // A rock whose saving was tried comes first, even if its day is over.
-    if (todaysRock && !store.waiting?.tried) return 'Today';
-    return rocks && rocks.length < SYSTEM_SIZE ? 'New day' : null;
+    const day = inTheWay?.date ?? (store.waiting?.tried ? undefined : todaysRock?.date);
+    if (day === today) return 'Today';
+    return inTheWay || (rocks && rocks.length < SYSTEM_SIZE) ? 'New day' : null;
   });
 
   function choose() {
-    if (todaysRock && !store.waiting?.tried) openDay(todaysRock);
-    else startPlacing(store.waiting ?? { rock: makeRock(), own: false, tried: false });
+    const { waiting } = store;
+    if (waiting && inTheWay) {
+      const rock = inTheWay;
+      fresh = waiting;
+      sky?.hold(waiting.rock);
+      meet(rock);
+    } else if (todaysRock && !waiting?.tried) openDay(todaysRock);
+    else startPlacing(waiting ?? { rock: makeRock(), own: false, tried: false });
   }
 
   // ---------- an open day

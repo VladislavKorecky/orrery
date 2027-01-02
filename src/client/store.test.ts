@@ -181,6 +181,25 @@ describe('the store', () => {
     expect([store.waiting, store.rocks?.at(-1)?.note]).toEqual([null, 'Later']);
   });
 
+  it('asks when such a rock was changed on another device too', async () => {
+    const store = open();
+    await store.load();
+    const edited = stored(2, { date: '2027-01-02', version: 2, note: 'Tablet' });
+    remote.push(edited);
+    api.addRock = async () => ({ rock: edited });
+    const mine = { ...draft({ note: 'Phone' }, true), tried: true };
+    expect(await store.save(mine)).toEqual({ outcome: 'taken', rock: edited, kept: mine });
+    expect(remote.at(-1)?.note).toBe('Tablet');
+  });
+
+  it('notices that another device freed the slot that a new rock gets', async () => {
+    const store = open();
+    await store.load();
+    remote.pop();
+    await store.save(draft());
+    expect(store.rocks?.map(({ slot }) => slot)).toEqual([0, 1]);
+  });
+
   it('puts the chosen content into the stored rock, which keeps its slot and date', async () => {
     const other = stored(0, { date: '2027-01-02', note: 'Theirs' });
     remote = [other, stored(1)];

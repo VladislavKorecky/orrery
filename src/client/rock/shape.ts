@@ -12,6 +12,11 @@ function weigh(path: Point[]): { area: number; x: number; y: number } {
     x += (ax + bx) * cross;
     y += (ay + by) * cross;
   });
+  if (Math.abs(area) < 1e-9) {
+    // A line there and back has no inside, so its points are all there is.
+    const [sumX, sumY] = path.reduce(([a, b], [px, py]) => [a + px, b + py], [0, 0]);
+    return { area: 0, x: sumX / path.length, y: sumY / path.length };
+  }
   return { area, x: x / (3 * area), y: y / (3 * area) };
 }
 

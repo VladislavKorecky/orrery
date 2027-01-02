@@ -52,7 +52,7 @@ Tapping the empty sky goes back one step, except while drawing, where the sky is
 
 A rock that was changed is kept on the device from the first change on. If it is left without being placed, "New day" offers it again until the day is over. A ready-made rock that is left is gone.
 
-If the day has gained another rock in the meantime, both float side by side with their notes, "Already there" on the left and "From this device" on the right, under the question "Which one stays?" Tapping one keeps it; tapping the sky puts the decision off. A ready-made rock holds nothing that could be lost, so the other rock simply opens.
+If the day has gained another rock in the meantime, placing the rock or opening the day shows both. They float side by side with their notes, "Already there" on the left and "From this device" on the right, under the question "Which one stays?" Tapping one keeps it; tapping the sky puts the decision off. A ready-made rock holds nothing that could be lost, so the other rock simply opens.
 
 Once the current day has its rock, "New day" in the controls reads "Today". It opens that rock like any old day, with "Edit" and, [for as long as it is possible](product.md#adding-a-rock), "Undo" below it. An undone rock comes loose and waits below its outline again, with its drawing and note, to be changed, placed anew or left behind. Left behind, one with a drawing or a note is kept like any changed rock.
 

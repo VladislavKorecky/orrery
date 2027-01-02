@@ -52,14 +52,17 @@
   div {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    height: 100%;
+    align-items: start;
+    gap: 24px;
+    padding: 17dvh 20px 0;
   }
   button {
     display: flex;
     flex-direction: column;
     gap: 14px;
     min-width: 0;
-    padding: 50dvh 20px 60px;
+    max-height: 76dvh;
+    padding: 33dvh 0 0;
     text-align: center;
     pointer-events: auto;
   }

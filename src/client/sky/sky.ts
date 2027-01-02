@@ -37,7 +37,7 @@ type Held = {
   slot: number;
   /** When it arrives at the latest, in the time of the page, even if its slot moves away from it. */
   latest: number;
-  /** Its radius on screen now, and the one it grows to; null stands for its true size. */
+  /** Its radius now, in pixels, and the one it grows to, in units of the design; null is its true size. */
   radius: number;
   pose: number | null;
   hidden: boolean;
@@ -107,9 +107,9 @@ export function createSky(canvas: HTMLCanvasElement) {
 
   /** An aim that follows a slot and keeps it at a place on screen, given as shares of its size. */
   const following =
-    (slot: number, zoom: number, across: number, down: number, tilt = USUAL_TILT): Aim =>
+    (slot: number, zoom: () => number, across: number, down: number, tilt = USUAL_TILT): Aim =>
     (time) =>
-      seenAt({ x: 0, y: 0, zoom, tilt }, positionOf(slot, time), {
+      seenAt({ x: 0, y: 0, zoom: zoom(), tilt }, positionOf(slot, time), {
         x: size.width * across,
         y: size.height * down,
       });
@@ -179,7 +179,7 @@ export function createSky(canvas: HTMLCanvasElement) {
   const glide = (duration: number) => {
     const { slot, size: rockSize } = rocks.at(-1)!;
     // In a young system the whole is already large, and the way still has to lead inwards.
-    const zoom = Math.max(closeZoom(rockSize) * 0.6, whole().zoom * 1.6);
+    const zoom = () => Math.max(closeZoom(rockSize) * 0.6, whole().zoom * 1.6);
     return flyTo(following(slot, zoom, 0.5, 0.43), duration, (time) => positionOf(slot, time));
   };
 
@@ -226,7 +226,8 @@ export function createSky(canvas: HTMLCanvasElement) {
   function float(passed: number) {
     if (!held) return;
     const t = calm.matches ? 1 : 1 - Math.exp(-passed / 130);
-    held.radius += ((held.pose ?? nextPlace().radius) - held.radius) * t;
+    const goalRadius = held.pose === null ? nextPlace().radius : held.pose * unit(size);
+    held.radius += (goalRadius - held.radius) * t;
     if (held.goal === 'hand') return;
     const { goal, at } = held;
     const to =
@@ -385,7 +386,8 @@ export function createSky(canvas: HTMLCanvasElement) {
       to: { down: number; across?: number } & ({ size: number } | { zoom: number }),
       duration = 1400,
     ) {
-      const zoom = 'size' in to ? closeZoom(to.size) : to.zoom * unit(size);
+      // Worked out at every moment, so that it still fits when the phone is turned
+      const zoom = () => ('size' in to ? closeZoom(to.size) : to.zoom * unit(size));
       home = { aim: home?.aim ?? ahead ?? aim, slot };
       const there = following(slot, zoom, to.across ?? 0.5, to.down);
       return flyTo(there, duration, (time) => positionOf(slot, time));
@@ -436,7 +438,8 @@ export function createSky(canvas: HTMLCanvasElement) {
     ) {
       if (!held) return;
       held.goal = goal;
-      held.pose = radius === undefined ? null : radius * unit(size);
+      held.pose = radius ?? null;
+      held.latest = Infinity;
       if (!from) return;
       held.at = { x: from.x, y: from.y };
       held.radius = from.radius;

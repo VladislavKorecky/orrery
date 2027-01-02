@@ -145,6 +145,12 @@
 
   function down(event: PointerEvent & { currentTarget: HTMLElement }) {
     if (finger || event.button) return;
+    if (typing) {
+      // The first tap only puts the keyboard away.
+      field?.blur();
+      typing = false;
+      return;
+    }
     event.currentTarget.setPointerCapture(event.pointerId);
     const start = from(event);
     const angle = angleOf(start);
@@ -164,7 +170,13 @@
     if (step === 'shape') {
       const points = event.getCoalescedEvents?.() ?? [];
       const added = (points.length ? points : [event]).map(({ clientX, clientY }): Point => [clientX, clientY]); // prettier-ignore
-      if (stroke.length < 4000) stroke = [...stroke, ...added];
+      // The limit should follow the length of the line, not how often the device reports.
+      const next = [...stroke];
+      for (const point of added) {
+        const [x, y] = next.at(-1)!;
+        if (next.length < 4000 && Math.hypot(point[0] - x, point[1] - y) >= 1.5) next.push(point);
+      }
+      stroke = next;
       return;
     }
     if (!finger.moved && apart(at, finger.start) * unit < 9) return;

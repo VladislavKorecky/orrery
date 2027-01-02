@@ -74,6 +74,17 @@ describe('a drawn line', () => {
     expect(area(shape.outline)).toBeGreaterThan(0.3);
   });
 
+  it.each([
+    [[50, 0], [74, 0]],
+    [[0, 10], [0, 90]],
+    [[50, 50], [51, 51], [90, 90]],
+    [[10, 10], [200, 10], [10, 10]],
+  ] as Point[][])('becomes a stone when it is perfectly straight: %j, %j', (...line) => {
+    const shape = cleanUp(line)!;
+    expect(valid(shape)).toBeTruthy();
+    expect(area(shape.outline)).toBeGreaterThan(0.3);
+  }); // prettier-ignore
+
   it('is ignored when it is only a touch', () => {
     expect(cleanUp([])).toBeNull();
     expect(cleanUp([[10, 10]])).toBeNull();
