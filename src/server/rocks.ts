@@ -1,9 +1,10 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { NewRock, Rock, RockContent } from '../shared/rock.ts';
+import { InvalidRock, type NewRock, type Rock, type RockContent } from '../shared/rock.ts';
 import { inTransaction } from './database.ts';
 
+const HOUR = 60 * 60 * 1000;
 /** The longest day, the one on which clocks go back, has 25 hours. */
-const LONGEST_DAY = 25 * 60 * 60 * 1000;
+const LONGEST_DAY = 25 * HOUR;
 
 /** A request that does not fit the stored rocks. Carries the rock that is in the way, if there is one. */
 export class Conflict extends Error {
@@ -46,6 +47,12 @@ export function createRocks(database: DatabaseSync, now: () => number = Date.now
     return rock;
   };
 
+  /** Refuses days that have not begun anywhere on Earth. The first time zone is 14 hours ahead of UTC. */
+  const refuseFuture = (date: string) => {
+    const latest = new Date(now() + 14 * HOUR).toISOString().slice(0, 10);
+    if (date > latest) throw new InvalidRock('date');
+  };
+
   return {
     /** All rocks in the order they were added. */
     list(): Rock[] {
@@ -58,6 +65,7 @@ export function createRocks(database: DatabaseSync, now: () => number = Date.now
         const same = find('id', rock.id);
         if (same) return { rock: same, added: false };
         if (wasUndone(rock.id)) throw new Conflict('undone');
+        refuseFuture(rock.date);
         const sameDate = find('date', rock.date);
         if (sameDate) throw new Conflict('date taken', sameDate);
         database
@@ -85,6 +93,7 @@ export function createRocks(database: DatabaseSync, now: () => number = Date.now
         const stored = find('id', id);
         if (stored?.version === version + 1 && hasContent(stored, content)) return stored;
         findCurrent(id, version);
+        refuseFuture(content.date);
         const sameDate = find('date', content.date);
         if (sameDate && sameDate.id !== id) throw new Conflict('date taken', sameDate);
         database

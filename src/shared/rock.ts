@@ -49,18 +49,22 @@ const isPath = (value: unknown, least: number, most: number, reach: number): val
       Array.isArray(point) && point.length === 2 && point.every((n) => isNumber(n, -reach, reach)),
   );
 
+/** Whether the farthest corner is at a distance of 1, apart from rounding. Rocks keep their distance because of this. */
+const reachesOne = (outline: Point[]) =>
+  Math.abs(Math.max(...outline.map(([x, y]) => Math.hypot(x, y))) - 1) < 0.001;
+
 /** Reads the content of a rock from a request, or says which field is wrong. */
 export function readContent(body: Fields): RockContent {
   const { date, outline, line, size, colour, note } = body;
   if (typeof date !== 'string' || !isDate(date)) throw new InvalidRock('date');
-  // A little over 1 leaves room for rounding.
-  if (!isPath(outline, 3, MOST_CORNERS, 1.001)) throw new InvalidRock('outline');
+  if (!isPath(outline, 3, MOST_CORNERS, 2) || !reachesOne(outline))
+    throw new InvalidRock('outline');
   if (line !== null && !isPath(line, 2, MOST_LINE_POINTS, 100)) throw new InvalidRock('line');
   if (!isNumber(size, 0, 1)) throw new InvalidRock('size');
   if (!isNumber(colour, 0, COLOURS - 1) || !Number.isInteger(colour))
     throw new InvalidRock('colour');
   if (typeof note !== 'string' || note.length > LONGEST_NOTE) throw new InvalidRock('note');
-  return { date, outline, line, size, colour, note };
+  return { date, outline, line, size, colour, note: note.toWellFormed() };
 }
 
 /** Reads a whole new rock from a request, or says which field is wrong. */

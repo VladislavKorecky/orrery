@@ -8,8 +8,8 @@ import { openDatabase } from './database.ts';
 import { createRocks } from './rocks.ts';
 
 const HOUR = 60 * 60 * 1000;
-const EVENING = Date.parse('2027-01-02T21:00:00Z');
-const FOUR_IN_THE_MORNING = Date.parse('2027-01-03T03:00:00Z');
+const EVENING = Date.parse('2027-01-31T21:00:00Z');
+const FOUR_IN_THE_MORNING = Date.parse('2027-02-01T03:00:00Z');
 
 const content = (change: Partial<RockContent> = {}): RockContent => ({
   date: '2027-01-02',
@@ -213,6 +213,8 @@ describe('rocks', () => {
   it.each([
     ['date', { date: '2027-02-30' }],
     ['outline', { outline: [[0, 0]] }],
+    ['outline', { outline: [[0, 0], [0, 0], [0, 0]] }], // prettier-ignore
+    ['outline', { outline: [[1, 1], [-1, 1], [-1, -1], [1, -1]] }], // prettier-ignore
     ['outline', { outline: [[2, 0], [0, 1], [1, 1]] }], // prettier-ignore
     ['outline', { outline: [['1', 0], [0, 1], [1, 1]] }], // prettier-ignore
     ['line', { line: 'zigzag' }],
@@ -227,6 +229,20 @@ describe('rocks', () => {
     const response = await send('POST', '', { ...newRock(2), ...change });
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({ error: `invalid ${field}` });
+  });
+
+  it('can have the date of the time zone that is farthest ahead, but none after it', async () => {
+    now = Date.parse('2027-01-31T09:59:00Z');
+    expect((await add(newRock(1, { date: '2027-02-01' }))).status).toBe(400);
+    now = Date.parse('2027-01-31T10:00:00Z');
+    expect((await add(newRock(1, { date: '2027-02-01' }))).status).toBe(201);
+    expect((await edit(newRock(1).id, 1, { date: '2027-02-02' })).status).toBe(400);
+  });
+
+  it('accept an edit twice even if its note ends in half an emoji', async () => {
+    await add(newRock(2));
+    await edit(newRock(2).id, 1, { note: 'x\ud83d' });
+    expect((await edit(newRock(2).id, 1, { note: 'x\ud83d' })).status).toBe(200);
   });
 
   it('refuse requests that are not JSON objects', async () => {
