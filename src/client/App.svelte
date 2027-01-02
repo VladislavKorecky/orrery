@@ -1,5 +1,6 @@
 <script lang="ts">
   import { tick } from 'svelte';
+  import { fade } from 'svelte/transition';
   import { dayOf, endOfDay } from '../shared/day.ts';
   import type { NewRock, Rock } from '../shared/rock.ts';
   import { pageIsOld } from './api.ts';
@@ -411,7 +412,7 @@
     ontap={tap}
   />
   {#if store.phase === 'login'}
-    <Login {sky} onlogin={enter} />
+    <div out:fade={{ duration: 500 }}><Login {sky} onlogin={enter} /></div>
   {:else if store.phase === 'offline'}
     <button class="offline" onclick={enter}>The sky is out of reach. Try again</button>
   {:else if store.phase === 'in'}

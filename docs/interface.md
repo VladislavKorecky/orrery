@@ -40,7 +40,7 @@ The [new day study](../design/new-day-study) draws these screens over the yellow
 Controls here should look like a part of the sky, not like something laid on top of it. There are no sliders, palettes or text boxes, and nothing flashy.
 
 1. **Place.** The camera flies to the rock's spot in orbit, where a dotted outline of the rock waits. The ready-made rock lies below it, and carrying it up into the outline adds it. Tapping the outline does the same, and the rock glides there by itself. Let go anywhere else, the rock returns below. The only words are "Make it yours", which can be tapped to change the rock first, or "Change it" if the rock is the owner's already. There is no date. "Back" leaves without adding anything.
-2. **Shape.** The ready-made outline is faintly there until the owner draws the same kind of dotted outline, and the [cleaned-up](product.md#drawing) rock fills it. Drawing again replaces the rock. "Undo" appears once something is drawn, and goes back drawing by drawing until nothing is left.
+2. **Shape.** The rock floats to the middle, and a dotted line traces its edge. The owner draws the same kind of line, and the [cleaned-up](product.md#drawing) rock fills it. Drawing again replaces the rock. "Undo" appears once something is drawn, and goes back drawing by drawing until nothing is left.
 3. **Colour.** The eight colours are dots on a small tilted ring around the rock. Tapping a dot or spinning the ring picks one.
 4. **Size.** The ring stays while the other dots fade. The chosen dot now slides almost all the way round it, clockwise from the smallest at the back to the biggest. A small opening at the back keeps the ends apart, and pulling past an end stays there. The camera backs out until the rock has its true size beside its neighbours. The ring is always wider than the biggest rock.
 5. **Note.** The ring fades. "Leave a note" stands under the rock, where the note of an old day is shown. On a phone the keyboard opens only when it is tapped; the rock and the text then move up to make room for it. On a computer, typing can start at once.
@@ -66,7 +66,7 @@ The arrow keys choose the colour and the size. A shape cannot be drawn with the 
 
 ## Login
 
-The login shows the sun, the stars, the nebula and the first orbit, without any rocks. The sun is in the middle. Below the orbit is the field for the password, without a box. It shows the word "Password" until it is tapped, and again if it is left empty. What is typed appears as dots, and each character also lights up as a small point on the orbit. There is no logo or name. After a wrong password the lights go out, and a small line below the word says what happened. On a computer, typing can start right away.
+The login shows the sun, the stars, the nebula and the first orbit, without any rocks. The sun is in the middle. Below the orbit is the field for the password, without a box. It shows the word "Password" until it is tapped, and again if it is left empty. What is typed appears as dots, and each character also lights up as a small point on the orbit. There is no logo or name. After the login the camera moves on to the whole system without a cut, and the rocks grow into their places. After a wrong password the lights go out, and a small line below the word says what happened. On a computer, typing can start right away.
 
 <img src="images/login.jpg" alt="The login screen with seven characters typed" width="300">
 

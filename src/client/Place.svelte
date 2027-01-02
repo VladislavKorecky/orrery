@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Point } from '../shared/rock.ts';
+  import { fade } from 'svelte/transition';
   import Haze from './Haze.svelte';
   import { soften } from './sky/mesh.ts';
   import type { Sky } from './sky/sky.ts';
@@ -61,9 +62,9 @@
   const touchSize = $derived.by(() => Math.max(44, (places?.slot.radius ?? 0) * 2 + 24));
 </script>
 
-<Haze wide={1000} tall={380} strength={0.72} shown={!placed} />
+<Haze wide={1000} tall={440} strength={0.72} shown={!placed} />
 {#if places}
-  <svg class={{ placed }} aria-hidden="true">
+  <svg class={{ placed }} aria-hidden="true" out:fade={{ duration: 300 }}>
     <path
       d={path}
       transform="translate({places.slot.x} {places.slot.y}) scale({places.slot.radius})"

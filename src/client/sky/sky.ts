@@ -63,6 +63,8 @@ const TAPPABLE = 6;
 const THUMB = 22;
 /** The longest time that a released rock takes, in milliseconds. */
 const LONGEST_FLOAT = 1200;
+/** How long the way from the login to the whole system takes, on which the rocks appear. */
+const ARRIVAL = 1600;
 const OPENING_HOLD = 1200;
 const OPENING_GLIDE = 3600;
 const GLIDING = -1;
@@ -100,6 +102,9 @@ export function createSky(canvas: HTMLCanvasElement) {
   /** How far the light has gone down while the camera is with a single rock, and that rock's slot. */
   let dim = 0;
   let visited = -1;
+  /** Whether the sky stands behind the login, and how far the rocks have grown since, from 0 to 1. */
+  let resting = false;
+  let grown = 1;
   let frame = 0;
   let last = 0;
   let changed = true;
@@ -259,7 +264,10 @@ export function createSky(canvas: HTMLCanvasElement) {
       const position = positionOf(rock.slot, time);
       const at = project(now, position);
       // A rock that was lifted out is the one that is held.
-      const radius = held?.lifted && held.slot === rock.slot ? 0 : rockRadius(rock.size) * at.scale;
+      const radius =
+        held?.lifted && held.slot === rock.slot
+          ? 0
+          : rockRadius(rock.size) * at.scale * smooth(grown);
       put(row, at, radius, position, sun);
     });
     if (held) {
@@ -293,6 +301,10 @@ export function createSky(canvas: HTMLCanvasElement) {
       const slower = Math.exp(-step / 260);
       coast = { x: coast.x * slower, y: coast.y * slower };
       if (Math.hypot(coast.x, coast.y) < 0.02) coast = null;
+    }
+    if (grown < 1) {
+      grown = Math.min(1, grown + Math.min(passed, 50) / ARRIVAL);
+      changed = true;
     }
     const goal = home ? DIMMED : 0;
     const dimming = Math.abs(goal - dim) > 0.002;
@@ -369,6 +381,7 @@ export function createSky(canvas: HTMLCanvasElement) {
 
     /** Shows the sun and its first orbit behind the login, in the middle and with room for a word below. */
     rest() {
+      resting = true;
       cancelOpening();
       order++;
       home = null;
@@ -376,7 +389,11 @@ export function createSky(canvas: HTMLCanvasElement) {
       coast = null;
       aim = () => {
         const { width, height } = size;
-        const upper = fit(orbits(), USUAL_TILT, { width, height: height * LOGIN_SHARE });
+        // Always the first orbit alone, also while the rocks are already arriving
+        const upper = fit(layout.usedOrbits(0), USUAL_TILT, {
+          width,
+          height: height * LOGIN_SHARE,
+        });
         return { ...upper, x: width / 2 };
       };
       changed = true;
@@ -384,15 +401,24 @@ export function createSky(canvas: HTMLCanvasElement) {
 
     /** Shows the whole system for a moment, then glides in to the newest rock. */
     open() {
-      aim = () => whole();
+      const arriving = resting;
+      resting = false;
+      if (arriving) {
+        // From the login the camera moves on, instead of starting anew.
+        grown = calm.matches ? 1 : 0;
+        void flyTo(() => whole(), ARRIVAL);
+      } else aim = () => whole();
       changed = true;
       if (!rocks.length) return;
-      opening = window.setTimeout(async () => {
-        const landed = glide(OPENING_GLIDE);
-        opening = GLIDING;
-        await landed;
-        if (opening === GLIDING) opening = 0;
-      }, OPENING_HOLD);
+      opening = window.setTimeout(
+        async () => {
+          const landed = glide(OPENING_GLIDE);
+          opening = GLIDING;
+          await landed;
+          if (opening === GLIDING) opening = 0;
+        },
+        OPENING_HOLD + (arriving ? ARRIVAL : 0),
+      );
     },
 
     /** Ends the opening at once. Returns whether it was still running. */

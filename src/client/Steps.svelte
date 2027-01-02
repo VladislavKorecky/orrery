@@ -62,9 +62,8 @@
   let stroke: Point[] = $state.raw([]);
   let strokeFades = $state(false);
   $effect(() => {
-    sky.hide(
-      step === 'shape' && ((!drawings.length && !original) || (stroke.length > 0 && !strokeFades)),
-    );
+    // The rock makes way only for the line that is being drawn.
+    sky.hide(step === 'shape' && stroke.length > 0 && !strokeFades);
     return () => sky.hide(false);
   });
 
@@ -295,7 +294,7 @@
 >
   <svg aria-hidden="true">
     {#if step === 'shape'}
-      {#if !drawings.length && !original && !stroke.length}
+      {#if !drawings.length && !stroke.length}
         <path
           class="dotted faint"
           d={outlinePath}
@@ -426,8 +425,10 @@
     stroke-linecap: round;
     stroke-linejoin: round;
   }
+  /* Traces the rock once it has floated to the middle, as a hint that this line can be drawn */
   .faint {
-    opacity: 0.45;
+    opacity: 0.6;
+    animation: appear 0.8s 0.7s backwards;
   }
   .fades {
     opacity: 0;
